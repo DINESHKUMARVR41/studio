@@ -5,9 +5,21 @@ import { UploadCloud, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
+import { multimodalMemoryInput } from "@/ai/flows/multimodal-memory-input";
 
 type FileUploadProps = {
   addMemory: (memory: Omit<Memory, "id">) => void;
+};
+
+const fileToDataUri = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      resolve(reader.result as string);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 };
 
 const FileUpload = ({ addMemory }: FileUploadProps) => {
@@ -15,38 +27,68 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const handleUpload = () => {
-    // This simulates the file selection dialog
-    // In a real app, you'd handle the file from the input's onChange event
-    if (isUploading) return;
+  const handleUploadClick = () => {
+    inputRef.current?.click();
+  };
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
     setIsUploading(true);
 
-    // Simulate OCR and AI processing
-    setTimeout(() => {
-      const newMemory: Omit<Memory, "id"> = {
-        type: "document",
-        content: "Finalize budget proposal for Q4.",
-        date: new Date().toISOString(),
-        confidence: "extracted",
-        tags: ["finance", "work", "budget"],
-      };
-      addMemory(newMemory);
-      setIsUploading(false);
+    try {
+      const fileDataUri = await fileToDataUri(file);
+      const result = await multimodalMemoryInput({ fileDataUri });
+      
+      if (result.success && result.content) {
+        const newMemory: Omit<Memory, "id"> = {
+          type: "document",
+          content: result.content,
+          date: new Date().toISOString(),
+          confidence: "extracted",
+          tags: result.tags || [],
+        };
+        addMemory(newMemory);
+        toast({
+          title: "Document Processed",
+          description: "Memory from document has been added to the timeline.",
+        });
+      } else {
+        throw new Error("Failed to process document.");
+      }
+    } catch (error) {
+      console.error(error);
       toast({
-        title: "Document Processed",
-        description: "Memory from document has been added to the timeline.",
+        variant: "destructive",
+        title: "Upload Failed",
+        description: "Could not process the uploaded file. Please try again.",
       });
-    }, 2500);
+    } finally {
+      setIsUploading(false);
+      // Reset file input
+      if (inputRef.current) {
+        inputRef.current.value = "";
+      }
+    }
   };
 
   return (
     <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-4">
+      <input
+        type="file"
+        ref={inputRef}
+        onChange={handleFileChange}
+        className="hidden"
+        accept="image/*,application/pdf"
+        disabled={isUploading}
+      />
       <p className="text-sm text-muted-foreground text-center">
         Upload an image or PDF to extract memories.
       </p>
       <Button
         variant="outline"
-        onClick={handleUpload}
+        onClick={handleUploadClick}
         disabled={isUploading}
         className="w-full"
       >

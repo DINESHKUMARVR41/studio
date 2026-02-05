@@ -12,12 +12,12 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const ContextualRecallInputSchema = z.object({
-  query: z.string().describe('The user's vague recall query.'),
+  query: z.string().describe('The user\'s vague recall query.'),
 });
 export type ContextualRecallInput = z.infer<typeof ContextualRecallInputSchema>;
 
 const ContextualRecallOutputSchema = z.object({
-  answer: z.string().describe('The answer to the user''s query based on contextual understanding.'),
+  answer: z.string().describe('The answer to the user\'s query based on contextual understanding.'),
   confidence: z.number().describe('A confidence score (0-1) indicating the certainty of the answer.'),
   reasoning: z.string().optional().describe('Optional explanation of the reasoning process used to arrive at the answer.'),
 });

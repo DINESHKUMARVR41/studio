@@ -15,15 +15,14 @@ const VoiceToMemoryInputSchema = z.object({
   audioDataUri: z
     .string()
     .describe(
-      'Audio data as a data URI that must include a MIME type and use Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.' 
+      "Audio data as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
 });
 export type VoiceToMemoryInput = z.infer<typeof VoiceToMemoryInputSchema>;
 
 const VoiceToMemoryOutputSchema = z.object({
-  structuredMemory: z
-    .string()
-    .describe('A structured representation of the transcribed voice input as a memory node.'),
+  content: z.string().describe('The transcribed content.'),
+  tags: z.array(z.string()).describe('A list of suggested tags.'),
 });
 export type VoiceToMemoryOutput = z.infer<typeof VoiceToMemoryOutputSchema>;
 
@@ -37,11 +36,11 @@ const voiceToMemoryPrompt = ai.definePrompt({
   output: {schema: VoiceToMemoryOutputSchema},
   prompt: `You are an AI assistant that converts voice input into structured memory nodes.
 
-  Transcribe the following audio input and structure it into a memory node with relevant entities like dates, events, tasks, and subjects.
+  Transcribe the audio, extract the core message, and suggest a few relevant tags.
 
   Audio: {{media url=audioDataUri}}
 
-  Return the structured memory node as a string.
+  Return the transcribed content and suggested tags.
   `,
 });
 

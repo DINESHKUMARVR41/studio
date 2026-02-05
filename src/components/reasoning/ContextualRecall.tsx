@@ -5,33 +5,27 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "../ui/badge";
-
-type RecallResult = {
-  answer: string;
-  confidence: number;
-  reasoning: string;
-};
+import { contextualRecall, ContextualRecallOutput } from "@/ai/flows/contextual-recall";
 
 const ContextualRecall = () => {
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [result, setResult] = useState<RecallResult | null>(null);
+  const [result, setResult] = useState<ContextualRecallOutput | null>(null);
 
-  const handleRecall = () => {
+  const handleRecall = async () => {
     if (!query || isLoading) return;
     setIsLoading(true);
     setResult(null);
 
-    // Simulate AI call
-    setTimeout(() => {
-      setResult({
-        answer: "You have a Physics exam tomorrow at 10 AM.",
-        confidence: 0.9,
-        reasoning:
-          "Inferred from 'exam after physics' and a calendar event 'Physics Lecture today'. The system assumed 'tomorrow' based on the proximity of the related lecture.",
-      });
+    try {
+      const recallResult = await contextualRecall({ query });
+      setResult(recallResult);
+    } catch (error) {
+      console.error("Contextual recall failed:", error);
+      // Optionally, show a toast notification for the error
+    } finally {
       setIsLoading(false);
-    }, 2000);
+    }
   };
 
   return (
@@ -69,10 +63,12 @@ const ContextualRecall = () => {
              <div>
                 <Badge variant="outline" className="text-xs">Confidence: {(result.confidence * 100).toFixed(0)}%</Badge>
              </div>
-            <div>
-              <h4 className="font-semibold text-sm mb-1">Reasoning</h4>
-              <p className="text-sm text-muted-foreground">{result.reasoning}</p>
-            </div>
+            {result.reasoning && (
+              <div>
+                <h4 className="font-semibold text-sm mb-1">Reasoning</h4>
+                <p className="text-sm text-muted-foreground">{result.reasoning}</p>
+              </div>
+            )}
           </CardContent>
           <CardFooter className="flex justify-end gap-2">
             <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-accent">
