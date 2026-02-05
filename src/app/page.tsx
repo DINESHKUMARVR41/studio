@@ -21,6 +21,7 @@ import Header from "@/components/Header";
 import Timeline from "@/components/memory/Timeline";
 import VoiceInput from "@/components/input/VoiceInput";
 import FileUpload from "@/components/input/FileUpload";
+import TextInput from "@/components/input/TextInput";
 import ContextualRecall from "@/components/reasoning/ContextualRecall";
 import PriorityInference from "@/components/reasoning/PriorityInference";
 import CognitoLogo from "@/components/CognitoLogo";
@@ -56,8 +57,9 @@ export default function Home() {
               <AccordionItem value="item-1">
                 <AccordionTrigger className="px-2">Add Memory</AccordionTrigger>
                 <AccordionContent className="space-y-4 px-2">
-                  <VoiceInput addMemory={addMemory} />
                   <FileUpload addMemory={addMemory} />
+                  <VoiceInput addMemory={addMemory} />
+                  <TextInput addMemory={addMemory} />
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="item-2">

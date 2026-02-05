@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
 import { multimodalMemoryInput } from "@/ai/flows/multimodal-memory-input";
+import { textToDate } from "@/ai/flows/text-to-date";
 
 type FileUploadProps = {
   addMemory: (memory: Omit<Memory, "id">) => void;
@@ -42,17 +43,24 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
       const result = await multimodalMemoryInput({ fileDataUri });
       
       if (result.success && result.content) {
+        const dateResult = await textToDate({ text: result.content });
+        const memoryContent = dateResult.content || result.content;
+        const memoryDate = dateResult.date || new Date().toISOString();
+        const isReminder = !!dateResult.date;
+
         const newMemory: Omit<Memory, "id"> = {
           type: "document",
-          content: result.content,
-          date: new Date().toISOString(),
+          content: memoryContent,
+          date: memoryDate,
           confidence: "extracted",
           tags: result.tags || [],
         };
         addMemory(newMemory);
         toast({
           title: "Document Processed",
-          description: "Memory from document has been added to the timeline.",
+          description: isReminder
+            ? "Memory and reminder from document have been added."
+            : "Memory from document has been added to the timeline.",
         });
       } else {
         throw new Error("Failed to process document.");
