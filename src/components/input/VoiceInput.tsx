@@ -195,6 +195,8 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
             <SelectItem value="ko-KR">한국어</SelectItem>
             <SelectItem value="tr-TR">Türkçe</SelectItem>
             <SelectItem value="nl-NL">Nederlands</SelectItem>
+            <SelectItem value="ta-IN">தமிழ்</SelectItem>
+            <SelectItem value="en-IN">Tanglish</SelectItem>
           </SelectContent>
         </Select>
 
