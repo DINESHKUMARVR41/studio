@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
 import { textToTags } from "@/ai/flows/text-to-tags";
+import { textToDate } from "@/ai/flows/text-to-date";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
@@ -94,22 +95,36 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
     };
 
     try {
-      const result = await textToTags({ text: transcript });
+      // 1. Extract date and clean content
+      const dateResult = await textToDate({ text: transcript });
+      const memoryContent = dateResult.content || transcript; // Fallback to full transcript
+      const memoryDate = dateResult.date || new Date().toISOString();
+      const isReminder = !!dateResult.date;
+
+      // 2. Get tags for the cleaned content
+      const tagsResult = await textToTags({ text: memoryContent });
+
+      // 3. Create and add memory
       const newMemory: Omit<Memory, "id"> = {
-        type: "voice",
-        content: transcript,
-        date: new Date().toISOString(),
+        type: isReminder ? "task" : "voice", // If a date is found, treat it as a task/event
+        content: memoryContent,
+        date: memoryDate,
         confidence: "explicit",
-        tags: result.tags || [],
+        tags: tagsResult.tags || [],
       };
       addMemory(newMemory);
+
+      // 4. Show toast
       toast({
         title: "Memory Captured",
-        description: "Your voice note has been added to the timeline.",
+        description: isReminder
+          ? "Your reminder has been set and added to the timeline."
+          : "Your voice note has been added to the timeline.",
       });
+
     } catch (error) {
-      console.error("Error getting tags:", error);
-      // Still add memory even if tags fail
+      console.error("Error processing transcript:", error);
+      // Fallback to original behavior on error
        const newMemory: Omit<Memory, "id"> = {
         type: "voice",
         content: transcript,
@@ -120,8 +135,8 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
       addMemory(newMemory);
       toast({
         variant: "destructive",
-        title: "Could not get tags",
-        description: "Memory was saved without tags.",
+        title: "Error Processing Voice Note",
+        description: "Could not fully process the note, but it has been saved without extras.",
       });
     } finally {
         setIsProcessing(false);
