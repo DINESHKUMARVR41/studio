@@ -45,12 +45,13 @@ const prompt = ai.definePrompt({
 The current date and time is: {{{currentDate}}}
 
 Your task is to:
-1. Identify any specific date and time mentioned in the text (e.g., "tomorrow at 5pm", "next Tuesday", "on June 5th").
+1. Identify any specific date and time mentioned in the text (e.g., "tomorrow at 5pm", "next Tuesday", "on June 5th", "in 15 minutes").
 2. If a date/time is found, convert it to a full ISO 8601 format string and put it in the 'date' field. If no date/time is found, omit the 'date' field.
 3. Extract the core subject of the text. Remove all date/time phrases and any leading phrases like "remind me to", "add a task", etc. Put this cleaned text in the 'content' field.
 
 Examples (Current date: 2024-08-01T10:00:00.000Z):
 - Text: "remind me to call the doctor tomorrow" -> Output: { "date": "2024-08-02T09:00:00.000Z", "content": "Call the doctor" } (Assume a reasonable time like 9am if not specified)
+- Text: "remind me to check the oven in 10 minutes" -> Output: { "date": "2024-08-01T10:10:00.000Z", "content": "Check the oven" }
 - Text: "Dentist appointment on August 15th at 2:30 PM" -> Output: { "date": "2024-08-15T14:30:00.000Z", "content": "Dentist appointment" }
 - Text: "buy groceries this weekend" -> Output: { "date": "2024-08-03T12:00:00.000Z", "content": "Buy groceries" } (Assume Saturday noon)
 - Text: "finish the report" -> Output: { "content": "Finish the report" } (No date specified)
