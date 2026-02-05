@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   SidebarProvider,
   Sidebar,
@@ -24,11 +24,15 @@ import FileUpload from "@/components/input/FileUpload";
 import ContextualRecall from "@/components/reasoning/ContextualRecall";
 import PriorityInference from "@/components/reasoning/PriorityInference";
 import CognitoLogo from "@/components/CognitoLogo";
-import { Button } from "@/components/ui/button";
-import { PanelLeft } from "lucide-react";
+import { useNotifications } from "@/hooks/use-notifications";
 
 export default function Home() {
   const [memories, setMemories] = useState<Memory[]>(initialMemories);
+  const { scheduleNotifications } = useNotifications();
+
+  useEffect(() => {
+    scheduleNotifications(memories);
+  }, [memories, scheduleNotifications]);
 
   const addMemory = (newMemory: Omit<Memory, "id">) => {
     setMemories((prevMemories) => [

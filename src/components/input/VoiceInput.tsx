@@ -1,134 +1,173 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { Mic, Loader2, Square } from "lucide-react";
+import { Mic, Loader2, Square, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
-import { voiceToMemory } from "@/ai/flows/voice-to-memory-conversion";
+import { textToTags } from "@/ai/flows/text-to-tags";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
+// Define SpeechRecognition for window object
+declare global {
+  interface Window {
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
+  }
+}
+
+type VoiceInputProps = {
+  addMemory: (memory: Omit<Memory, "id">) => void;
+};
 
 const VoiceInput = ({ addMemory }: VoiceInputProps) => {
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [finalTranscript, setFinalTranscript] = useState("");
+  const [interimTranscript, setInterimTranscript] = useState("");
+
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
+  const [isApiSupported, setIsApiSupported] = useState<boolean | null>(null);
+
+  const recognitionRef = useRef<any | null>(null);
   const { toast } = useToast();
 
-  type VoiceInputProps = {
-    addMemory: (memory: Omit<Memory, "id">) => void;
-  };
-  
   useEffect(() => {
     navigator.mediaDevices.getUserMedia({ audio: true })
-      .then(stream => {
-        setHasPermission(true);
-      })
-      .catch(err => {
-        console.error("Mic permission denied:", err);
-        setHasPermission(false);
-      });
-  }, []);
+      .then(() => setHasPermission(true))
+      .catch(() => setHasPermission(false));
 
-  const handleStartRecording = async () => {
-    if (isRecording || isProcessing) return;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    setIsApiSupported(!!SpeechRecognition);
 
-    if (!hasPermission) {
-        toast({
-            variant: "destructive",
-            title: "Microphone Access Denied",
-            description: "Please enable microphone permissions in your browser settings.",
-        });
-        return;
-    }
+    if (!SpeechRecognition) return;
 
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        setIsRecording(true);
-        audioChunksRef.current = [];
-        const recorder = new MediaRecorder(stream);
-        mediaRecorderRef.current = recorder;
+    recognitionRef.current = new SpeechRecognition();
+    const recognition = recognitionRef.current;
+    recognition.continuous = true;
+    recognition.interimResults = true;
 
-        recorder.ondataavailable = (event) => {
-            audioChunksRef.current.push(event.data);
-        };
-
-        recorder.onstop = async () => {
-            const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-            stream.getTracks().forEach(track => track.stop()); // Stop media stream
-            processAudio(audioBlob);
-        };
-
-        recorder.start();
-    } catch (error) {
-        console.error("Error starting recording:", error);
-        toast({
-            variant: "destructive",
-            title: "Recording Error",
-            description: "Could not start recording. Please check your microphone.",
-        });
-    }
-  };
-
-  const handleStopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-      setIsProcessing(true);
-    }
-  };
-
-  const processAudio = async (audioBlob: Blob) => {
-    try {
-      const reader = new FileReader();
-      reader.readAsDataURL(audioBlob);
-      reader.onloadend = async () => {
-        const base64Audio = reader.result as string;
-        
-        const result = await voiceToMemory({ audioDataUri: base64Audio });
-        
-        if (result.content) {
-            const newMemory: Omit<Memory, "id"> = {
-                type: "voice",
-                content: result.content,
-                date: new Date().toISOString(),
-                confidence: "explicit",
-                tags: result.tags || [],
-            };
-            addMemory(newMemory);
-            toast({
-                title: "Memory Captured",
-                description: "Your voice note has been added to the timeline.",
-            });
+    recognition.onresult = (event: any) => {
+      let final = "";
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; ++i) {
+        if (event.results[i].isFinal) {
+          final += event.results[i][0].transcript;
         } else {
-             throw new Error("Transcription failed.");
+          interim += event.results[i][0].transcript;
         }
-      };
-    } catch (error) {
-      console.error("Error processing audio:", error);
+      }
+      setFinalTranscript(prev => prev + final);
+      setInterimTranscript(interim);
+    };
+
+    recognition.onerror = (event: any) => {
+      console.error("Speech recognition error", event.error);
       toast({
         variant: "destructive",
-        title: "Processing Failed",
-        description: "Could not process the voice memo. Please try again.",
+        title: "Speech Recognition Error",
+        description: `Error: ${event.error}`,
+      });
+      setIsRecording(false);
+    };
+    
+    recognition.onend = () => {
+        setIsRecording(false);
+    }
+
+  }, [toast]);
+  
+  const processTranscript = async (transcript: string) => {
+    if (!transcript.trim()) {
+        setIsProcessing(false);
+        return;
+    };
+
+    try {
+      const result = await textToTags({ text: transcript });
+      const newMemory: Omit<Memory, "id"> = {
+        type: "voice",
+        content: transcript,
+        date: new Date().toISOString(),
+        confidence: "explicit",
+        tags: result.tags || [],
+      };
+      addMemory(newMemory);
+      toast({
+        title: "Memory Captured",
+        description: "Your voice note has been added to the timeline.",
+      });
+    } catch (error) {
+      console.error("Error getting tags:", error);
+      // Still add memory even if tags fail
+       const newMemory: Omit<Memory, "id"> = {
+        type: "voice",
+        content: transcript,
+        date: new Date().toISOString(),
+        confidence: "explicit",
+        tags: [],
+      };
+      addMemory(newMemory);
+      toast({
+        variant: "destructive",
+        title: "Could not get tags",
+        description: "Memory was saved without tags.",
       });
     } finally {
         setIsProcessing(false);
+        setFinalTranscript("");
+        setInterimTranscript("");
+    }
+  }
+
+  const handleToggleRecording = () => {
+    if (isProcessing) return;
+
+    if (hasPermission === false) {
+      toast({ variant: "destructive", title: "Microphone Access Denied" });
+      return;
+    }
+    
+    if (isApiSupported === false) {
+        toast({ variant: "destructive", title: "Browser Not Supported" });
+        return;
+    }
+
+    if (isRecording) {
+      // Stop recording
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+      setIsRecording(false);
+      setIsProcessing(true);
+      // The final transcript is built up in the state.
+      // We add a small delay to catch any final 'onresult' events.
+      setTimeout(() => processTranscript(finalTranscript + interimTranscript), 500);
+
+    } else {
+      // Start recording
+      setFinalTranscript("");
+      setInterimTranscript("");
+      if (recognitionRef.current) {
+        recognitionRef.current.start();
+      }
+      setIsRecording(true);
     }
   };
 
-  const isDisabled = isProcessing || hasPermission === false;
+  const isDisabled = isProcessing || hasPermission === null || isApiSupported === null;
+  const currentTranscript = finalTranscript + interimTranscript;
 
   return (
     <div className="flex flex-col items-center gap-4 rounded-lg border p-4">
-      <p className="text-sm text-muted-foreground text-center">
-        {isRecording ? "Tap to stop recording." : "Tap to capture a voice memory."}
-      </p>
+        <p className="text-sm text-muted-foreground text-center min-h-[40px]">
+            {isProcessing ? "Processing..." : currentTranscript || (isRecording ? "Listening..." : "Tap to capture a voice memory.")}
+        </p>
+     
       <Button
         size="icon"
         className={`h-16 w-16 rounded-full transition-all duration-300 ${isRecording ? "bg-destructive animate-pulse" : "bg-primary"}`}
-        onClick={isRecording ? handleStopRecording : handleStartRecording}
+        onClick={handleToggleRecording}
         disabled={isDisabled}
       >
         {isProcessing ? (
@@ -139,11 +178,23 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
           <Mic className="h-8 w-8" />
         )}
       </Button>
+
       {hasPermission === false && (
-        <Alert variant="destructive" className="mt-2">
+        <Alert variant="destructive" className="mt-2 text-xs">
+            <Mic className="h-4 w-4"/>
             <AlertTitle>Mic Required</AlertTitle>
-            <AlertDescription className="text-xs">
-                Microphone access is needed to record voice memories.
+            <AlertDescription>
+                Enable microphone access to record voice memories.
+            </AlertDescription>
+        </Alert>
+      )}
+
+      {isApiSupported === false && (
+        <Alert variant="destructive" className="mt-2 text-xs">
+            <WifiOff className="h-4 w-4"/>
+            <AlertTitle>API Not Supported</AlertTitle>
+            <AlertDescription>
+                Live transcription not supported. Try Chrome or Edge.
             </AlertDescription>
         </Alert>
       )}
