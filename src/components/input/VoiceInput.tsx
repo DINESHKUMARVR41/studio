@@ -7,6 +7,14 @@ import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
 import { textToTags } from "@/ai/flows/text-to-tags";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 
 // Define SpeechRecognition for window object
 declare global {
@@ -28,6 +36,7 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
 
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [isApiSupported, setIsApiSupported] = useState<boolean | null>(null);
+  const [language, setLanguage] = useState("en-US");
 
   const recognitionRef = useRef<any | null>(null);
   const { toast } = useToast();
@@ -44,6 +53,7 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
 
     recognitionRef.current = new SpeechRecognition();
     const recognition = recognitionRef.current;
+    recognition.lang = language;
     recognition.continuous = true;
     recognition.interimResults = true;
 
@@ -75,7 +85,7 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
         setIsRecording(false);
     }
 
-  }, [toast]);
+  }, [toast, language]);
   
   const processTranscript = async (transcript: string) => {
     if (!transcript.trim()) {
@@ -149,6 +159,7 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
       setFinalTranscript("");
       setInterimTranscript("");
       if (recognitionRef.current) {
+        recognitionRef.current.lang = language;
         recognitionRef.current.start();
       }
       setIsRecording(true);
@@ -164,20 +175,40 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
             {isProcessing ? "Processing..." : currentTranscript || (isRecording ? "Listening..." : "Tap to capture a voice memory.")}
         </p>
      
-      <Button
-        size="icon"
-        className={`h-16 w-16 rounded-full transition-all duration-300 ${isRecording ? "bg-destructive animate-pulse" : "bg-primary"}`}
-        onClick={handleToggleRecording}
-        disabled={isDisabled}
-      >
-        {isProcessing ? (
-          <Loader2 className="h-8 w-8 animate-spin" />
-        ) : isRecording ? (
-          <Square className="h-7 w-7" />
-        ) : (
-          <Mic className="h-8 w-8" />
-        )}
-      </Button>
+      <div className="w-full space-y-2">
+        <Select value={language} onValueChange={setLanguage} disabled={isRecording || isProcessing}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select language" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="en-US">English (US)</SelectItem>
+            <SelectItem value="es-ES">Español (España)</SelectItem>
+            <SelectItem value="fr-FR">Français</SelectItem>
+            <SelectItem value="de-DE">Deutsch</SelectItem>
+            <SelectItem value="it-IT">Italiano</SelectItem>
+            <SelectItem value="ja-JP">日本語</SelectItem>
+            <SelectItem value="zh-CN">中文 (简体)</SelectItem>
+            <SelectItem value="hi-IN">हिन्दी</SelectItem>
+            <SelectItem value="ar-SA">العربية</SelectItem>
+            <SelectItem value="ru-RU">Русский</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Button
+          size="icon"
+          className={`h-16 w-16 rounded-full transition-all duration-300 ${isRecording ? "bg-destructive animate-pulse" : "bg-primary"} mx-auto flex`}
+          onClick={handleToggleRecording}
+          disabled={isDisabled}
+        >
+          {isProcessing ? (
+            <Loader2 className="h-8 w-8 animate-spin" />
+          ) : isRecording ? (
+            <Square className="h-7 w-7" />
+          ) : (
+            <Mic className="h-8 w-8" />
+          )}
+        </Button>
+      </div>
 
       {hasPermission === false && (
         <Alert variant="destructive" className="mt-2 text-xs">
