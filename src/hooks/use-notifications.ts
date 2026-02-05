@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useCallback } from "react";
 import { useToast } from "./use-toast";
 import type { Memory } from "@/lib/types";
 
@@ -30,37 +30,55 @@ export const useNotifications = () => {
     }
   }, [toast]);
 
-  const scheduleNotifications = (memories: Memory[]) => {
-    if ("Notification" in window && Notification.permission === "granted") {
-      const now = new Date();
-      
-      // Clear any existing scheduled notifications for this memory list to avoid duplicates
-      notificationTimeouts.forEach((timeoutId, memoryId) => {
-          if (!memories.find(m => m.id === memoryId)) {
-              clearTimeout(timeoutId);
-              notificationTimeouts.delete(memoryId);
-          }
-      });
-
-      memories.forEach((memory) => {
-        const memoryDate = new Date(memory.date);
-        
-        // Schedule for future events/tasks that haven't been scheduled yet
-        if (memoryDate > now && !notificationTimeouts.has(memory.id)) {
-          const delay = memoryDate.getTime() - now.getTime();
-
-          const timeoutId = setTimeout(() => {
-            new Notification("Cognito AI Reminder", {
-              body: memory.content,
-            });
-            notificationTimeouts.delete(memory.id);
-          }, delay);
-
-          notificationTimeouts.set(memory.id, timeoutId);
-        }
-      });
+  const scheduleNotifications = useCallback((memories: Memory[]) => {
+    if (!("Notification" in window)) {
+      // Early return if notifications are not supported.
+      return;
     }
-  };
+    
+    const hasFutureReminders = memories.some(m => new Date(m.date) > new Date());
+
+    if (Notification.permission !== "granted") {
+      if (hasFutureReminders) {
+        // Only show toast if there's actually a reminder to be set.
+        toast({
+            variant: "destructive",
+            title: "Reminders Blocked",
+            description: "Enable notifications in browser settings to get alerts.",
+        });
+      }
+      return;
+    }
+
+    const now = new Date();
+    
+    // Clear timeouts for memories that no longer exist
+    notificationTimeouts.forEach((timeoutId, memoryId) => {
+        if (!memories.find(m => m.id === memoryId)) {
+            clearTimeout(timeoutId);
+            notificationTimeouts.delete(memoryId);
+        }
+    });
+
+    memories.forEach((memory) => {
+      const memoryDate = new Date(memory.date);
+      
+      // Schedule for future events/tasks that haven't been scheduled yet
+      if (memoryDate > now && !notificationTimeouts.has(memory.id)) {
+        const delay = memoryDate.getTime() - now.getTime();
+
+        const timeoutId = setTimeout(() => {
+          new Notification("Cognito AI Reminder", {
+            body: memory.content,
+            tag: memory.id, // Use tag to prevent duplicates
+          });
+          notificationTimeouts.delete(memory.id);
+        }, delay);
+
+        notificationTimeouts.set(memory.id, timeoutId);
+      }
+    });
+  }, [toast]);
   
   // Cleanup on unmount
   useEffect(() => {
