@@ -1,1 +1,7 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/priority-inference.ts';
+import '@/ai/flows/contextual-recall.ts';
+import '@/ai/flows/voice-to-memory-conversion.ts';
+import '@/ai/flows/multimodal-memory-input.ts';
