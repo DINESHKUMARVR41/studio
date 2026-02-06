@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect } from "react";
@@ -23,7 +24,7 @@ import ContextualRecall from "@/components/reasoning/ContextualRecall";
 import PriorityInference from "@/components/reasoning/PriorityInference";
 import CognitoLogo from "@/components/CognitoLogo";
 import { useNotifications } from "@/hooks/use-notifications";
-import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
+import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
 import { Loader2 } from "lucide-react";
 import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from "@/components/ui/skeleton";
@@ -69,6 +70,12 @@ export default function Home() {
     if (!user) return;
     const memoryDocRef = doc(firestore, 'users', user.uid, 'memories', memoryId);
     updateDocumentNonBlocking(memoryDocRef, data);
+  };
+
+  const deleteMemory = (memoryId: string) => {
+    if (!user) return;
+    const memoryDocRef = doc(firestore, 'users', user.uid, 'memories', memoryId);
+    deleteDocumentNonBlocking(memoryDocRef);
   };
 
   if (isUserLoading || !user) {
@@ -124,7 +131,7 @@ export default function Home() {
                 <Skeleton className="h-24 w-full rounded-lg" />
               </div>
             ) : (
-              <Timeline memories={memories || []} updateMemory={updateMemory} />
+              <Timeline memories={memories || []} updateMemory={updateMemory} deleteMemory={deleteMemory} />
             )}
           </main>
         </div>
