@@ -8,6 +8,7 @@ import type { Memory } from "@/lib/types";
 import { textToTags } from "@/ai/flows/text-to-tags";
 import { textToDate } from "@/ai/flows/text-to-date";
 import { Textarea } from "@/components/ui/textarea";
+import { validateReminder } from "@/ai/flows/validate-reminder";
 
 type TextInputProps = {
   addMemory: (memory: Omit<Memory, "id">) => void;
@@ -23,8 +24,21 @@ const TextInput = ({ addMemory }: TextInputProps) => {
 
     setIsProcessing(true);
     try {
-      const dateResult = await textToDate({ text });
-      const memoryContent = dateResult.content || text;
+      const validationResult = await validateReminder({ text });
+      if (!validationResult.isValid) {
+        toast({
+          variant: "destructive",
+          title: "Invalid Reminder",
+          description: validationResult.reasoning,
+        });
+        setIsProcessing(false);
+        return;
+      }
+
+      const memoryText = validationResult.correctedText || text;
+
+      const dateResult = await textToDate({ text: memoryText });
+      const memoryContent = dateResult.content || memoryText;
       const memoryDate = dateResult.date || new Date().toISOString();
       const isReminder = !!dateResult.date;
 

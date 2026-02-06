@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { validateReminder } from "@/ai/flows/validate-reminder";
 
 
 // Define SpeechRecognition for window object
@@ -95,9 +96,22 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
     };
 
     try {
+      const validationResult = await validateReminder({ text: transcript });
+      if (!validationResult.isValid) {
+        toast({
+          variant: "destructive",
+          title: "Invalid Reminder",
+          description: validationResult.reasoning,
+        });
+        setIsProcessing(false);
+        setFinalTranscript("");
+        setInterimTranscript("");
+        return;
+      }
+      const memoryText = validationResult.correctedText || transcript;
       // 1. Extract date and clean content
-      const dateResult = await textToDate({ text: transcript });
-      const memoryContent = dateResult.content || transcript; // Fallback to full transcript
+      const dateResult = await textToDate({ text: memoryText });
+      const memoryContent = dateResult.content || memoryText; // Fallback to full transcript
       const memoryDate = dateResult.date || new Date().toISOString();
       const isReminder = !!dateResult.date;
 

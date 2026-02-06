@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
 import { multimodalMemoryInput } from "@/ai/flows/multimodal-memory-input";
 import { textToDate } from "@/ai/flows/text-to-date";
+import { validateReminder } from "@/ai/flows/validate-reminder";
 
 type FileUploadProps = {
   addMemory: (memory: Omit<Memory, "id">) => void;
@@ -43,8 +44,21 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
       const result = await multimodalMemoryInput({ fileDataUri });
       
       if (result.success && result.content) {
-        const dateResult = await textToDate({ text: result.content });
-        const memoryContent = dateResult.content || result.content;
+        const validationResult = await validateReminder({ text: result.content });
+        if (!validationResult.isValid) {
+          toast({
+            variant: "destructive",
+            title: "Invalid Content",
+            description: validationResult.reasoning,
+          });
+          setIsUploading(false);
+          if (inputRef.current) inputRef.current.value = "";
+          return;
+        }
+
+        const memoryText = validationResult.correctedText || result.content;
+        const dateResult = await textToDate({ text: memoryText });
+        const memoryContent = dateResult.content || memoryText;
         const memoryDate = dateResult.date || new Date().toISOString();
         const isReminder = !!dateResult.date;
 
