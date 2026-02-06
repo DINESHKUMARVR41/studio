@@ -50,6 +50,7 @@ const TextInput = ({ addMemory }: TextInputProps) => {
         date: memoryDate,
         confidence: "explicit",
         tags: tagsResult.tags || [],
+        completed: isReminder ? false : undefined,
       };
       addMemory(newMemory);
       setText("");

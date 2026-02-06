@@ -125,6 +125,7 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
         date: memoryDate,
         confidence: "explicit",
         tags: tagsResult.tags || [],
+        completed: isReminder ? false : undefined,
       };
       addMemory(newMemory);
 

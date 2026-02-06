@@ -26,10 +26,9 @@ import ContextualRecall from "@/components/reasoning/ContextualRecall";
 import PriorityInference from "@/components/reasoning/PriorityInference";
 import CognitoLogo from "@/components/CognitoLogo";
 import { useNotifications } from "@/hooks/use-notifications";
-import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
 import { Loader2 } from "lucide-react";
-import { collection } from 'firebase/firestore';
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from "@/components/ui/skeleton";
 
 // The data type stored in firestore, without the doc ID.
@@ -66,6 +65,12 @@ export default function Home() {
       userId: user.uid,
     };
     addDocumentNonBlocking(memoriesCol, memoryData);
+  };
+
+  const updateMemory = (memoryId: string, data: Partial<MemoryData>) => {
+    if (!user) return;
+    const memoryDocRef = doc(firestore, 'users', user.uid, 'memories', memoryId);
+    updateDocumentNonBlocking(memoryDocRef, data);
   };
 
   if (isUserLoading || !user) {
@@ -121,7 +126,7 @@ export default function Home() {
                 <Skeleton className="h-24 w-full rounded-lg" />
               </div>
             ) : (
-              <Timeline memories={memories || []} />
+              <Timeline memories={memories || []} updateMemory={updateMemory} />
             )}
           </main>
         </SidebarInset>

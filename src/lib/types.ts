@@ -6,4 +6,5 @@ export type Memory = {
   date: string;
   confidence: "explicit" | "extracted" | "inferred";
   tags: string[];
+  completed?: boolean;
 };

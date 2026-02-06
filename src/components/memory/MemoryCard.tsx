@@ -27,9 +27,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "../ui/button";
+import { Checkbox } from "../ui/checkbox";
+import { cn } from "@/lib/utils";
 
 type MemoryCardProps = {
   memory: Memory;
+  updateMemory: (memoryId: string, data: Partial<Omit<Memory, 'id'>>) => void;
 };
 
 const iconMap: Record<Memory["type"], React.ElementType> = {
@@ -48,9 +51,13 @@ const confidenceMap: Record<
   inferred: { text: "Inferred", className: "bg-yellow-500/20 text-yellow-300 border-yellow-500/30" },
 };
 
-const MemoryCard = ({ memory }: MemoryCardProps) => {
+const MemoryCard = ({ memory, updateMemory }: MemoryCardProps) => {
   const Icon = iconMap[memory.type];
   const confidence = confidenceMap[memory.confidence];
+
+  const handleCheckedChange = (checked: boolean | "indeterminate") => {
+    updateMemory(memory.id, { completed: !!checked });
+  };
 
   return (
     <div className="relative flex items-start space-x-4 sm:space-x-8">
@@ -62,11 +69,26 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
       <Card className="flex-grow">
         <CardHeader>
           <div className="flex justify-between items-start">
-            <div>
-                <CardDescription>
-                  {formatDistanceToNow(parseISO(memory.date), { addSuffix: true })}
-                </CardDescription>
-                <CardTitle className="font-headline text-lg mt-1">{memory.content}</CardTitle>
+            <div className="flex items-start gap-4">
+              {memory.type === "task" && (
+                <Checkbox
+                  id={`task-${memory.id}`}
+                  checked={!!memory.completed}
+                  onCheckedChange={handleCheckedChange}
+                  className="h-6 w-6 mt-1"
+                />
+              )}
+              <div>
+                  <CardDescription>
+                    {formatDistanceToNow(parseISO(memory.date), { addSuffix: true })}
+                  </CardDescription>
+                  <CardTitle className={cn(
+                    "font-headline text-lg mt-1",
+                    memory.completed && "line-through text-muted-foreground"
+                    )}>
+                      {memory.content}
+                  </CardTitle>
+              </div>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

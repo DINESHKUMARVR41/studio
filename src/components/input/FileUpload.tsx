@@ -63,11 +63,12 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
         const isReminder = !!dateResult.date;
 
         const newMemory: Omit<Memory, "id" | "userId"> = {
-          type: "document",
+          type: isReminder ? "task" : "document",
           content: memoryContent,
           date: memoryDate,
           confidence: "extracted",
           tags: result.tags || [],
+          completed: isReminder ? false : undefined,
         };
         addMemory(newMemory);
         toast({

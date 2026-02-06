@@ -6,9 +6,10 @@ import MemoryCard from "./MemoryCard";
 
 type TimelineProps = {
   memories: Memory[];
+  updateMemory: (memoryId: string, data: Partial<Omit<Memory, 'id'>>) => void;
 };
 
-const Timeline = ({ memories }: TimelineProps) => {
+const Timeline = ({ memories, updateMemory }: TimelineProps) => {
   const sortedMemories = [...memories].sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
   );
@@ -21,7 +22,7 @@ const Timeline = ({ memories }: TimelineProps) => {
       ></div>
       <div className="space-y-8">
         {sortedMemories.map((memory) => (
-          <MemoryCard key={memory.id} memory={memory} />
+          <MemoryCard key={memory.id} memory={memory} updateMemory={updateMemory} />
         ))}
       </div>
     </div>
