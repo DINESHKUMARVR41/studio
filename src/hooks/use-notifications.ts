@@ -1,94 +1,87 @@
+
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useEffect } from "react";
 import { useToast } from "./use-toast";
 import type { Memory } from "@/lib/types";
 
-// A map to hold timeout IDs for cleanup
+// A map to hold timeout IDs for cleanup. This module-level variable
+// persists across re-renders.
 const notificationTimeouts = new Map<string, NodeJS.Timeout>();
 
-export const useNotifications = () => {
+export const useNotifications = (memories: Memory[] | undefined) => {
   const { toast } = useToast();
 
+  // Effect to request permission on initial load.
   useEffect(() => {
-    // Request permission on component mount if not already decided
     if ("Notification" in window && Notification.permission === "default") {
       Notification.requestPermission().then((permission) => {
         if (permission === "granted") {
           toast({
             title: "Notifications Enabled",
-            description: "You'll receive reminders for upcoming events.",
-          });
-        } else {
-          toast({
-            variant: "destructive",
-            title: "Notifications Disabled",
-            description: "You won't receive reminders.",
+            description: "You'll receive reminders for upcoming tasks.",
           });
         }
       });
     }
   }, [toast]);
 
-  const scheduleNotifications = useCallback((memories: Memory[]) => {
-    if (!("Notification" in window)) {
-      // Early return if notifications are not supported.
+  // Main effect to schedule and clean up notifications whenever memories change.
+  useEffect(() => {
+    if (!memories || !("Notification" in window)) {
       return;
     }
     
-    const hasFutureReminders = memories.some(m => new Date(m.date) > new Date());
-
+    // Check for permission and inform user if reminders exist but are blocked.
     if (Notification.permission !== "granted") {
+      const hasFutureReminders = memories.some(m => m.type === 'task' && !m.completed && new Date(m.date) > new Date());
       if (hasFutureReminders) {
-        // Only show toast if there's actually a reminder to be set.
         toast({
-            variant: "destructive",
-            title: "Reminders Blocked",
-            description: "Enable notifications in browser settings to get alerts.",
+          variant: "destructive",
+          title: "Reminders Blocked",
+          description: "Enable notifications in browser settings to get alerts.",
         });
       }
       return;
     }
 
-    const now = new Date();
-    
-    // Clear timeouts for memories that no longer exist
-    notificationTimeouts.forEach((timeoutId, memoryId) => {
-        if (!memories.find(m => m.id === memoryId)) {
-            clearTimeout(timeoutId);
-            notificationTimeouts.delete(memoryId);
-        }
-    });
+    // --- Core Logic: Clear all and reschedule ---
+    // 1. Clear all previously scheduled timeouts to prevent stale notifications.
+    notificationTimeouts.forEach(clearTimeout);
+    notificationTimeouts.clear();
 
+    const now = new Date();
+
+    // 2. Iterate through all memories and schedule new notifications.
     memories.forEach((memory) => {
-      const memoryDate = new Date(memory.date);
+      // Only schedule for future, uncompleted tasks.
+      if (memory.type !== 'task' || memory.completed) {
+        return;
+      }
       
-      // Schedule for future events/tasks that haven't been scheduled yet
-      if (memoryDate > now && !notificationTimeouts.has(memory.id)) {
+      const memoryDate = new Date(memory.date);
+
+      if (memoryDate > now) {
         const delay = memoryDate.getTime() - now.getTime();
 
         const timeoutId = setTimeout(() => {
           new Notification("Cognito AI Reminder", {
             body: memory.content,
-            tag: memory.id, // Use tag to prevent duplicates
+            tag: memory.id, // Use tag to prevent duplicate notifications if one is already visible.
           });
+          // Clean up the timeout from the map after it has fired.
           notificationTimeouts.delete(memory.id);
         }, delay);
 
         notificationTimeouts.set(memory.id, timeoutId);
       }
     });
-  }, [toast]);
-  
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-        notificationTimeouts.forEach(timeoutId => {
-            clearTimeout(timeoutId);
-        });
-        notificationTimeouts.clear();
-    }
-  }, []);
 
-  return { scheduleNotifications };
+    // 3. Return a cleanup function.
+    // This runs when the component unmounts or before the effect runs again.
+    return () => {
+      notificationTimeouts.forEach(clearTimeout);
+      notificationTimeouts.clear();
+    };
+  }, [memories, toast]); // This effect is now perfectly synced with the memories array.
 };

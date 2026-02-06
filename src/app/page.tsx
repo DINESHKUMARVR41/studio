@@ -35,7 +35,6 @@ import NotificationSettings from "@/components/settings/NotificationSettings";
 type MemoryData = Omit<Memory, 'id'>;
 
 export default function Home() {
-  const { scheduleNotifications } = useNotifications();
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
@@ -46,17 +45,14 @@ export default function Home() {
   
   const { data: memories, isLoading: isLoadingMemories } = useCollection<MemoryData>(memoriesCol);
 
+  // The useNotifications hook now handles its own effects for scheduling.
+  useNotifications(memories ?? undefined);
+
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.replace('/login');
     }
   }, [user, isUserLoading, router]);
-
-  useEffect(() => {
-    if (memories) {
-      scheduleNotifications(memories);
-    }
-  }, [memories, scheduleNotifications]);
 
   const addMemory = (newMemory: Omit<Memory, "id" | "userId">) => {
     if (!user || !memoriesCol) return;
