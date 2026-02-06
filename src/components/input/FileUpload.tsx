@@ -10,7 +10,7 @@ import { textToDate } from "@/ai/flows/text-to-date";
 import { validateReminder } from "@/ai/flows/validate-reminder";
 
 type FileUploadProps = {
-  addMemory: (memory: Omit<Memory, "id">) => void;
+  addMemory: (memory: Omit<Memory, "id" | "userId">) => void;
 };
 
 const fileToDataUri = (file: File): Promise<string> => {
@@ -62,7 +62,7 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
         const memoryDate = dateResult.date || new Date().toISOString();
         const isReminder = !!dateResult.date;
 
-        const newMemory: Omit<Memory, "id"> = {
+        const newMemory: Omit<Memory, "id" | "userId"> = {
           type: "document",
           content: memoryContent,
           date: memoryDate,

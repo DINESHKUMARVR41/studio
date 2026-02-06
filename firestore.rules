@@ -53,12 +53,6 @@ service cloud.firestore {
      * @description Manages user profile documents. Ensures users can only
      *              access and modify their own data.
      * @path        /users/{userId}
-     * @allow       A signed-in user (auth.uid='user123') can (get) or (update)
-     *              their own document at /users/user123.
-     * @deny        A signed-in user (auth.uid='user123') cannot (get) or
-     *              (delete) another user's document at /users/user456.
-     * @principle   Restricts access to a user's own data tree. This is a
-     *              fundamental pattern for multi-tenant applications.
      */
     match /users/{userId} {
       // READ: Users can get their own document, but cannot list the collection.
@@ -75,6 +69,21 @@ service cloud.firestore {
 
       // DELETE: An existing owner can delete their own document.
       allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages memories subcollection for each user.
+     * @path        /users/{userId}/memories/{memoryId}
+     */
+    match /users/{userId}/memories/{memoryId} {
+      // READ: Users can read their own memories.
+      allow get, list: if isOwner(userId);
+      
+      // CREATE: A user can create a memory if the data belongs to them.
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      
+      // UPDATE, DELETE: The user can update or delete their own memory.
+      allow update, delete: if isExistingOwner(userId);
     }
   }
 }

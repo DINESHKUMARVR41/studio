@@ -27,7 +27,7 @@ declare global {
 }
 
 type VoiceInputProps = {
-  addMemory: (memory: Omit<Memory, "id">) => void;
+  addMemory: (memory: Omit<Memory, "id" | "userId">) => void;
 };
 
 const VoiceInput = ({ addMemory }: VoiceInputProps) => {
@@ -119,7 +119,7 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
       const tagsResult = await textToTags({ text: memoryContent });
 
       // 3. Create and add memory
-      const newMemory: Omit<Memory, "id"> = {
+      const newMemory: Omit<Memory, "id" | "userId"> = {
         type: isReminder ? "task" : "voice", // If a date is found, treat it as a task/event
         content: memoryContent,
         date: memoryDate,
@@ -139,7 +139,7 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
     } catch (error) {
       console.error("Error processing transcript:", error);
       // Fallback to original behavior on error
-       const newMemory: Omit<Memory, "id"> = {
+       const newMemory: Omit<Memory, "id" | "userId"> = {
         type: "voice",
         content: transcript,
         date: new Date().toISOString(),

@@ -1,5 +1,6 @@
 export type Memory = {
   id: string;
+  userId: string;
   type: "event" | "task" | "document" | "voice";
   content: string;
   date: string;

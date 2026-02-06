@@ -32,6 +32,59 @@
         "email",
         "creationDate"
       ]
+    },
+    "Memory": {
+      "title": "Memory",
+      "type": "object",
+      "description": "Represents a single memory item for a user.",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this memory."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "event",
+            "task",
+            "document",
+            "voice"
+          ],
+          "description": "The type of the memory."
+        },
+        "content": {
+          "type": "string",
+          "description": "The main content of the memory."
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The ISO 8601 date string for the memory."
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "explicit",
+            "extracted",
+            "inferred"
+          ],
+          "description": "The confidence level of how the memory was captured."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tags associated with the memory."
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "content",
+        "date",
+        "confidence"
+      ]
     }
   },
   "auth": {
@@ -41,24 +94,17 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profile data. The 'userId' parameter corresponds to the Firebase Authentication UID, enforcing path-based ownership.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user, obtained from Firebase Authentication."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "Based on the provided information, the core requirement is to store user data related to authentication. The application entities focus on user accounts. Therefore, a simple and secure structure is recommended:\n\n*   `/users/{userId}`: This collection stores user profiles. The `userId` is derived from Firebase Authentication's `uid`. This structure enforces path-based ownership, granting each user sole access to their data, eliminating the need for complex security rules or `get()` calls. The `users` collection will contain data outlined in the `User` schema, such as `username`, `email`, and `creationDate`.\n\nThis structure achieves Authorization Independence because access control is directly tied to the path. Each user can only access their own document under `/users/{userId}`, as enforced by Firebase Authentication. The QAPs (Rules are not Filters) requirement is met because listing the entire `users` collection is generally not permitted, and accessing specific documents is secured by the path-based ownership. Segregation of users ensures that security rules are simple and predictable: only allow read/write access to authenticated user that matches userId."
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "Stores user profile data. The 'userId' parameter corresponds to the Firebase Authentication UID, enforcing path-based ownership."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": {
+        "$ref": "#/entities/Memory"
+      },
+      "description": "Stores all memories for a specific user."
+    }
   }
 }

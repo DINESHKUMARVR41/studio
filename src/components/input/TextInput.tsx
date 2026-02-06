@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { validateReminder } from "@/ai/flows/validate-reminder";
 
 type TextInputProps = {
-  addMemory: (memory: Omit<Memory, "id">) => void;
+  addMemory: (memory: Omit<Memory, "id" | "userId">) => void;
 };
 
 const TextInput = ({ addMemory }: TextInputProps) => {
@@ -44,7 +44,7 @@ const TextInput = ({ addMemory }: TextInputProps) => {
 
       const tagsResult = await textToTags({ text: memoryContent });
 
-      const newMemory: Omit<Memory, "id"> = {
+      const newMemory: Omit<Memory, "id" | "userId"> = {
         type: isReminder ? "task" : "event",
         content: memoryContent,
         date: memoryDate,

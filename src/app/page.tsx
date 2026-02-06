@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import { useRouter } from 'next/navigation';
 import {
   SidebarProvider,
@@ -16,7 +16,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { initialMemories } from "@/lib/data";
 import type { Memory } from "@/lib/types";
 import Header from "@/components/Header";
 import Timeline from "@/components/memory/Timeline";
@@ -27,14 +26,26 @@ import ContextualRecall from "@/components/reasoning/ContextualRecall";
 import PriorityInference from "@/components/reasoning/PriorityInference";
 import CognitoLogo from "@/components/CognitoLogo";
 import { useNotifications } from "@/hooks/use-notifications";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { Loader2 } from "lucide-react";
+import { collection } from 'firebase/firestore';
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// The data type stored in firestore, without the doc ID.
+type MemoryData = Omit<Memory, 'id'>;
 
 export default function Home() {
-  const [memories, setMemories] = useState<Memory[]>(initialMemories);
   const { scheduleNotifications } = useNotifications();
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
+
+  const memoriesCol = useMemoFirebase(() => (
+    user ? collection(firestore, 'users', user.uid, 'memories') : null
+  ), [firestore, user]);
+  
+  const { data: memories, isLoading: isLoadingMemories } = useCollection<MemoryData>(memoriesCol);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -43,14 +54,18 @@ export default function Home() {
   }, [user, isUserLoading, router]);
 
   useEffect(() => {
-    scheduleNotifications(memories);
+    if (memories) {
+      scheduleNotifications(memories);
+    }
   }, [memories, scheduleNotifications]);
 
-  const addMemory = (newMemory: Omit<Memory, "id">) => {
-    setMemories((prevMemories) => [
-      { ...newMemory, id: `mem-${Date.now()}` },
-      ...prevMemories,
-    ]);
+  const addMemory = (newMemory: Omit<Memory, "id" | "userId">) => {
+    if (!user || !memoriesCol) return;
+    const memoryData = {
+      ...newMemory,
+      userId: user.uid,
+    };
+    addDocumentNonBlocking(memoriesCol, memoryData);
   };
 
   if (isUserLoading || !user) {
@@ -99,7 +114,15 @@ export default function Home() {
         <SidebarInset>
           <Header />
           <main className="p-4 sm:p-6 lg:p-8">
-            <Timeline memories={memories} />
+            {isLoadingMemories ? (
+              <div className="space-y-8">
+                <Skeleton className="h-24 w-full rounded-lg" />
+                <Skeleton className="h-24 w-full rounded-lg" />
+                <Skeleton className="h-24 w-full rounded-lg" />
+              </div>
+            ) : (
+              <Timeline memories={memories || []} />
+            )}
           </main>
         </SidebarInset>
       </div>
