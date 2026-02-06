@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import CognitoLogo from "./CognitoLogo";
 import { useAuth } from "@/firebase";
@@ -20,6 +20,22 @@ import { useUser } from "@/firebase";
 const Header = () => {
   const auth = useAuth();
   const { user } = useUser();
+  const [currentTime, setCurrentTime] = useState("");
+
+  useEffect(() => {
+    // Set the initial time
+    setCurrentTime(new Date().toLocaleTimeString());
+
+    // Update the time every second
+    const timer = setInterval(() => {
+      setCurrentTime(new Date().toLocaleTimeString());
+    }, 1000);
+
+    // Clean up the interval on component unmount
+    return () => {
+      clearInterval(timer);
+    };
+  }, []); // Empty dependency array ensures this runs only on mount
 
   const handleSignOut = () => {
     signOut(auth);
@@ -34,8 +50,9 @@ const Header = () => {
           <CognitoLogo className="w-8 h-8" />
           <h1 className="text-xl font-headline font-semibold">Cognito AI</h1>
         </div>
-      <div className="flex-1">
+      <div className="flex-1 flex items-baseline gap-4">
         <h1 className="text-2xl font-headline font-semibold tracking-tight">Memory Timeline</h1>
+        {currentTime && <span className="font-mono text-sm text-muted-foreground">{currentTime}</span>}
       </div>
       {user && (
          <DropdownMenu>
