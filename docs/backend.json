@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user account for the RecallAI system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "The username chosen by the user for login.",
+          "format": "string"
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "creationDate": {
+          "type": "string",
+          "description": "The date and time the user account was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "creationDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile data. The 'userId' parameter corresponds to the Firebase Authentication UID, enforcing path-based ownership.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, obtained from Firebase Authentication."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "Based on the provided information, the core requirement is to store user data related to authentication. The application entities focus on user accounts. Therefore, a simple and secure structure is recommended:\n\n*   `/users/{userId}`: This collection stores user profiles. The `userId` is derived from Firebase Authentication's `uid`. This structure enforces path-based ownership, granting each user sole access to their data, eliminating the need for complex security rules or `get()` calls. The `users` collection will contain data outlined in the `User` schema, such as `username`, `email`, and `creationDate`.\n\nThis structure achieves Authorization Independence because access control is directly tied to the path. Each user can only access their own document under `/users/{userId}`, as enforced by Firebase Authentication. The QAPs (Rules are not Filters) requirement is met because listing the entire `users` collection is generally not permitted, and accessing specific documents is secured by the path-based ownership. Segregation of users ensures that security rules are simple and predictable: only allow read/write access to authenticated user that matches userId."
+  }
+}
