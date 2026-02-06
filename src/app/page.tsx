@@ -24,11 +24,12 @@ import ContextualRecall from "@/components/reasoning/ContextualRecall";
 import PriorityInference from "@/components/reasoning/PriorityInference";
 import CognitoLogo from "@/components/CognitoLogo";
 import { useNotifications } from "@/hooks/use-notifications";
-import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase";
+import { useUser, useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking, addDocumentNonBlocking } from "@/firebase";
 import { Loader2 } from "lucide-react";
 import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from "@/components/ui/skeleton";
 import { MobileNavbar } from "@/components/MobileNavbar";
+import NotificationSettings from "@/components/settings/NotificationSettings";
 
 // The data type stored in firestore, without the doc ID.
 type MemoryData = Omit<Memory, 'id'>;
@@ -115,6 +116,12 @@ export default function Home() {
                 <AccordionTrigger className="px-2">Priority Helper</AccordionTrigger>
                 <AccordionContent className="px-2">
                   <PriorityInference />
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-4">
+                <AccordionTrigger className="px-2">Settings</AccordionTrigger>
+                <AccordionContent className="px-2">
+                  <NotificationSettings />
                 </AccordionContent>
               </AccordionItem>
             </Accordion>

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Plus, Wand2, Sparkles, LayoutDashboard } from 'lucide-react';
+import { Plus, Wand2, Sparkles, LayoutDashboard, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -17,6 +17,7 @@ import TextInput from '@/components/input/TextInput';
 import ContextualRecall from '@/components/reasoning/ContextualRecall';
 import PriorityInference from '@/components/reasoning/PriorityInference';
 import type { Memory } from '@/lib/types';
+import NotificationSettings from './settings/NotificationSettings';
 
 type MobileNavbarProps = {
   addMemory: (memory: Omit<Memory, 'id' | 'userId'>) => void;
@@ -88,6 +89,26 @@ export function MobileNavbar({ addMemory }: MobileNavbarProps) {
           </SheetHeader>
           <div className="p-4">
             <PriorityInference />
+          </div>
+        </SheetContent>
+      </Sheet>
+      
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="ghost" className="flex flex-col h-auto p-2">
+            <Settings className="h-6 w-6" />
+            <span className="text-xs">Settings</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="bottom" className="rounded-t-lg max-h-[80vh] overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Settings</SheetTitle>
+            <SheetDescription>
+              Manage application settings.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="p-4">
+            <NotificationSettings />
           </div>
         </SheetContent>
       </Sheet>
