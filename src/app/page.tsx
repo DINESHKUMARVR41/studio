@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from 'next/navigation';
 import {
   SidebarProvider,
   Sidebar,
@@ -26,10 +27,20 @@ import ContextualRecall from "@/components/reasoning/ContextualRecall";
 import PriorityInference from "@/components/reasoning/PriorityInference";
 import CognitoLogo from "@/components/CognitoLogo";
 import { useNotifications } from "@/hooks/use-notifications";
+import { useUser } from "@/firebase";
+import { Loader2 } from "lucide-react";
 
 export default function Home() {
   const [memories, setMemories] = useState<Memory[]>(initialMemories);
   const { scheduleNotifications } = useNotifications();
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/login');
+    }
+  }, [user, isUserLoading, router]);
 
   useEffect(() => {
     scheduleNotifications(memories);
@@ -41,6 +52,14 @@ export default function Home() {
       ...prevMemories,
     ]);
   };
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-16 w-16 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>
