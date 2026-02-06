@@ -1,0 +1,96 @@
+'use client';
+
+import React from 'react';
+import { Plus, Wand2, Sparkles, LayoutDashboard } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import FileUpload from '@/components/input/FileUpload';
+import VoiceInput from '@/components/input/VoiceInput';
+import TextInput from '@/components/input/TextInput';
+import ContextualRecall from '@/components/reasoning/ContextualRecall';
+import PriorityInference from '@/components/reasoning/PriorityInference';
+import type { Memory } from '@/lib/types';
+
+type MobileNavbarProps = {
+  addMemory: (memory: Omit<Memory, 'id' | 'userId'>) => void;
+};
+
+export function MobileNavbar({ addMemory }: MobileNavbarProps) {
+  return (
+    <div className="md:hidden fixed bottom-0 left-0 right-0 border-t bg-background/95 backdrop-blur-sm h-16 flex items-center justify-around z-30">
+      <Button variant="ghost" className="flex flex-col h-auto p-2 text-primary">
+        <LayoutDashboard className="h-6 w-6" />
+        <span className="text-xs">Timeline</span>
+      </Button>
+
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="ghost" className="flex flex-col h-auto p-2">
+            <Plus className="h-6 w-6" />
+            <span className="text-xs">Add</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="bottom" className="rounded-t-lg max-h-[80vh] overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Add Memory</SheetTitle>
+            <SheetDescription>
+              Create a new memory using voice, text, or a file.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="p-4 space-y-4">
+            <FileUpload addMemory={addMemory} />
+            <VoiceInput addMemory={addMemory} />
+            <TextInput addMemory={addMemory} />
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="ghost" className="flex flex-col h-auto p-2">
+            <Wand2 className="h-6 w-6" />
+            <span className="text-xs">Recall</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="bottom" className="rounded-t-lg max-h-[80vh] overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Recall Memory</SheetTitle>
+             <SheetDescription>
+              Ask a question and let the AI find the answer in your memories.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="p-4">
+            <ContextualRecall />
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="ghost" className="flex flex-col h-auto p-2">
+            <Sparkles className="h-6 w-6" />
+            <span className="text-xs">Priority</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="bottom" className="rounded-t-lg max-h-[80vh] overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Priority Helper</SheetTitle>
+            <SheetDescription>
+                Let the AI analyze your tasks and suggest what to focus on.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="p-4">
+            <PriorityInference />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

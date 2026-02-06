@@ -3,12 +3,9 @@
 import React, { useEffect } from "react";
 import { useRouter } from 'next/navigation';
 import {
-  SidebarProvider,
   Sidebar,
   SidebarHeader,
   SidebarContent,
-  SidebarTrigger,
-  SidebarInset,
 } from "@/components/ui/sidebar";
 import {
   Accordion,
@@ -30,6 +27,7 @@ import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBl
 import { Loader2 } from "lucide-react";
 import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from "@/components/ui/skeleton";
+import { MobileNavbar } from "@/components/MobileNavbar";
 
 // The data type stored in firestore, without the doc ID.
 type MemoryData = Omit<Memory, 'id'>;
@@ -82,7 +80,6 @@ export default function Home() {
   }
 
   return (
-    <SidebarProvider>
       <div className="min-h-screen bg-background">
         <Sidebar>
           <SidebarHeader>
@@ -116,9 +113,10 @@ export default function Home() {
             </Accordion>
           </SidebarContent>
         </Sidebar>
-        <SidebarInset>
+        
+        <div className="md:ml-72">
           <Header />
-          <main className="p-4 sm:p-6 lg:p-8">
+          <main className="p-4 sm:p-6 lg:p-8 pb-20 md:pb-8">
             {isLoadingMemories ? (
               <div className="space-y-8">
                 <Skeleton className="h-24 w-full rounded-lg" />
@@ -129,8 +127,9 @@ export default function Home() {
               <Timeline memories={memories || []} updateMemory={updateMemory} />
             )}
           </main>
-        </SidebarInset>
+        </div>
+        
+        <MobileNavbar addMemory={addMemory} />
       </div>
-    </SidebarProvider>
   );
 }

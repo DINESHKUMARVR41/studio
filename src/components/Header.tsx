@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import CognitoLogo from "./CognitoLogo";
 import { useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
@@ -24,12 +23,11 @@ const Header = () => {
 
   useEffect(() => {
     // Set the initial time
-    setCurrentTime(new Date().toLocaleTimeString());
+    const update = () => setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    update();
 
     // Update the time every second
-    const timer = setInterval(() => {
-      setCurrentTime(new Date().toLocaleTimeString());
-    }, 1000);
+    const timer = setInterval(update, 1000);
 
     // Clean up the interval on component unmount
     return () => {
@@ -44,16 +42,18 @@ const Header = () => {
   const userInitials = user?.email?.substring(0, 2).toUpperCase() || 'U';
 
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
-       <div className="flex items-center gap-2 md:hidden">
-          <SidebarTrigger />
-          <CognitoLogo className="w-8 h-8" />
-          <h1 className="text-xl font-headline font-semibold">Cognito AI</h1>
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm md:px-6">
+       <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:hidden">
+            <CognitoLogo className="w-8 h-8" />
+            <h1 className="text-xl font-headline font-semibold">Cognito AI</h1>
+          </div>
+          <div className="hidden md:flex items-baseline gap-4">
+            <h1 className="text-2xl font-headline font-semibold tracking-tight">Memory Timeline</h1>
+            {currentTime && <span className="font-mono text-sm text-muted-foreground">{currentTime}</span>}
+          </div>
         </div>
-      <div className="flex-1 flex items-baseline gap-4">
-        <h1 className="text-2xl font-headline font-semibold tracking-tight">Memory Timeline</h1>
-        {currentTime && <span className="font-mono text-sm text-muted-foreground">{currentTime}</span>}
-      </div>
+      
       {user && (
          <DropdownMenu>
             <DropdownMenuTrigger asChild>
