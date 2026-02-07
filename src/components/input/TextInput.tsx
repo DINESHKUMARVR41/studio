@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
 import { Textarea } from "@/components/ui/textarea";
 import { processAndStructureText } from "@/ai/flows/process-and-structure-text";
+import { parseISO } from "date-fns";
 
 type TextInputProps = {
   addMemory: (memory: Omit<Memory, "id" | "userId">) => void;
@@ -25,7 +26,7 @@ const TextInput = ({ addMemory }: TextInputProps) => {
       // The new flow always returns a valid, structured object.
       const result = await processAndStructureText({ text });
 
-      // No more isValid check. We just need content.
+      // This check is a safeguard, but the new flow should always return content.
       if (!result.content) {
          toast({
           variant: "destructive",
@@ -36,12 +37,24 @@ const TextInput = ({ addMemory }: TextInputProps) => {
         return;
       }
       
-      const { content, date, tags, isReminder } = result;
+      const { content, tags, isReminder } = result;
+      let memoryDate = new Date().toISOString(); // Default to the current time.
+
+      // Validate the date provided by the AI.
+      if (result.date) {
+        try {
+          // Attempt to parse the date. If it's invalid, parseISO will throw an error.
+          memoryDate = parseISO(result.date).toISOString();
+        } catch (e) {
+          // If the date is invalid, we'll log a warning and fall back to the current time.
+          console.warn("AI returned an invalid date format, falling back to current date.", result.date);
+        }
+      }
 
       const newMemory: Omit<Memory, "id" | "userId"> = {
         type: isReminder ? "task" : "event",
         content: content,
-        date: date || new Date().toISOString(),
+        date: memoryDate, // Use the validated or fallback date.
         confidence: "explicit",
         tags: tags || [],
         completed: isReminder ? false : undefined,
