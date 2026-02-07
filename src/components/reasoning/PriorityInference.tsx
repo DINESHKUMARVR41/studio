@@ -78,7 +78,7 @@ const PriorityInference = () => {
              <CardTitle className="font-headline text-md">Priority Suggestion</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-             <p className="text-accent-foreground bg-accent/30 p-3 rounded-md border border-accent/50">{result.prioritySuggestion}</p>
+             <p className="text-foreground bg-accent/30 p-3 rounded-md border border-accent/50">{result.prioritySuggestion}</p>
              <div>
                 <h4 className="font-semibold text-sm mb-1">Reasoning</h4>
                 <p className="text-sm text-muted-foreground">{result.reasoning}</p>
