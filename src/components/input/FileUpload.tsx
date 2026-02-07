@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
 import { multimodalMemoryInput } from "@/ai/flows/multimodal-memory-input";
-import { textToDate } from "@/ai/flows/text-to-date";
-import { validateReminder } from "@/ai/flows/validate-reminder";
+import { textToTags } from "@/ai/flows/text-to-tags";
 
 type FileUploadProps = {
   addMemory: (memory: Omit<Memory, "id" | "userId">) => void;
@@ -38,54 +37,65 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
     if (!file) return;
 
     setIsUploading(true);
+    toast({
+      title: "Processing Document",
+      description: "The AI is analyzing your file. This may take a moment...",
+    });
 
     try {
       const fileDataUri = await fileToDataUri(file);
       const result = await multimodalMemoryInput({ fileDataUri });
       
-      if (result.success && result.content) {
-        const validationResult = await validateReminder({ text: result.content });
-        if (!validationResult.isValid) {
-          toast({
-            variant: "destructive",
-            title: "Invalid Content",
-            description: validationResult.reasoning,
-          });
-          setIsUploading(false);
-          if (inputRef.current) inputRef.current.value = "";
-          return;
+      if (result && result.memories.length > 0) {
+        let memoriesAddedCount = 0;
+        
+        // Process each extracted memory
+        await Promise.all(result.memories.map(async (item) => {
+            try {
+                const tagsResult = await textToTags({ text: item.content });
+
+                const newMemory: Omit<Memory, "id" | "userId"> = {
+                    type: "task", // Assume all items from a timetable are tasks
+                    content: item.content,
+                    date: item.date,
+                    confidence: "extracted",
+                    tags: tagsResult.tags || [],
+                    completed: false,
+                };
+                addMemory(newMemory);
+                memoriesAddedCount++;
+            } catch (innerError) {
+                console.error("Error processing a single memory item from document:", innerError);
+                // Continue with the next item
+            }
+        }));
+
+        if (memoriesAddedCount > 0) {
+            toast({
+                title: "Memories Added",
+                description: `${memoriesAddedCount} event(s) have been added to your timeline from the document.`,
+            });
+        } else {
+             toast({
+                variant: "destructive",
+                title: "Processing Issue",
+                description: "The document was read, but no events could be saved.",
+            });
         }
 
-        const memoryText = validationResult.correctedText || result.content;
-        const dateResult = await textToDate({ text: memoryText });
-        const memoryContent = dateResult.content || memoryText;
-        const memoryDate = dateResult.date || new Date().toISOString();
-        const isReminder = !!dateResult.date;
-
-        const newMemory: Omit<Memory, "id" | "userId"> = {
-          type: isReminder ? "task" : "document",
-          content: memoryContent,
-          date: memoryDate,
-          confidence: "extracted",
-          tags: result.tags || [],
-          completed: isReminder ? false : undefined,
-        };
-        addMemory(newMemory);
-        toast({
-          title: "Document Processed",
-          description: isReminder
-            ? "Memory and reminder from document have been added."
-            : "Memory from document has been added to the timeline.",
-        });
       } else {
-        throw new Error("Failed to process document.");
+        toast({
+          variant: "destructive",
+          title: "No Events Found",
+          description: "The AI could not find any specific events or tasks in the uploaded document.",
+        });
       }
     } catch (error) {
       console.error(error);
       toast({
         variant: "destructive",
         title: "Upload Failed",
-        description: "Could not process the uploaded file. Please try again.",
+        description: "Could not process the uploaded file. It might be in an unsupported format.",
       });
     } finally {
       setIsUploading(false);
@@ -107,7 +117,7 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
         disabled={isUploading}
       />
       <p className="text-sm text-muted-foreground text-center">
-        Upload an image or PDF to extract memories.
+        Upload a timetable, schedule, or list to add events.
       </p>
       <Button
         variant="outline"

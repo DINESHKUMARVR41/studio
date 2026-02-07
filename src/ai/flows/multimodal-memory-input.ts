@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview Flow for accepting images and PDFs, performing OCR, extracting entities, and creating memory nodes.
+ * @fileOverview Flow for accepting images and PDFs (like timetables), performing OCR, and extracting multiple memory nodes.
  *
  * - multimodalMemoryInput - A function that handles the multimodal memory input process.
  * - MultimodalMemoryInputInput - The input type for the multimodalMemoryInput function.
@@ -17,26 +17,46 @@ const MultimodalMemoryInputInputSchema = z.object({
     .describe(
       "The file as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
+  currentDate: z.string().datetime().describe('The current date and time in ISO 8601 format, to use as a reference for relative dates like "tomorrow".'),
 });
-export type MultimodalMemoryInputInput = z.infer<typeof MultimodalMemoryInputInputSchema>;
+
+const MemoryEventSchema = z.object({
+    content: z.string().describe('The core description of the event or task.'),
+    date: z.string().datetime().describe('The specific date and time for the event in ISO 8601 format.'),
+});
 
 const MultimodalMemoryInputOutputSchema = z.object({
-  content: z.string().describe('A concise summary of the document content.'),
-  tags: z.array(z.string()).describe('A list of extracted entities or tags.'),
-  success: z.boolean().describe('Whether the process was successful.'),
+  memories: z.array(MemoryEventSchema).describe('An array of events or tasks extracted from the document.'),
 });
 export type MultimodalMemoryInputOutput = z.infer<typeof MultimodalMemoryInputOutputSchema>;
 
+// Public input doesn't need currentDate
+const PublicInputSchema = z.object({
+    fileDataUri: z
+    .string()
+    .describe(
+      "The file as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
+});
+export type MultimodalMemoryInputInput = z.infer<typeof PublicInputSchema>;
+
 export async function multimodalMemoryInput(input: MultimodalMemoryInputInput): Promise<MultimodalMemoryInputOutput> {
-  return multimodalMemoryInputFlow(input);
+  return multimodalMemoryInputFlow({
+      ...input,
+      currentDate: new Date().toISOString(),
+  });
 }
 
 const multimodalMemoryInputPrompt = ai.definePrompt({
   name: 'multimodalMemoryInputPrompt',
   input: {schema: MultimodalMemoryInputInputSchema},
   output: {schema: MultimodalMemoryInputOutputSchema},
-  prompt: `You are an expert system for extracting information from documents and images. Analyze the provided file. Extract the core summary of its content and a list of relevant tags or entities.
-File: {{media url=fileDataUri}}`,
+  prompt: `You are an expert at parsing structured documents like timetables, schedules, and lists from images or PDFs. Analyze the provided file and extract all individual events, tasks, or appointments. For each item, determine the specific date and time. Use the current date as a reference for relative dates like "tomorrow" or "next Monday".
+
+Current Date: {{{currentDate}}}
+File: {{media url=fileDataUri}}
+
+Return a list of all extracted memory items, each with its content and a full ISO 8601 date string. If no events are found, return an empty array.`,
 });
 
 const multimodalMemoryInputFlow = ai.defineFlow(
@@ -46,20 +66,7 @@ const multimodalMemoryInputFlow = ai.defineFlow(
     outputSchema: MultimodalMemoryInputOutputSchema,
   },
   async (input) => {
-    try {
-      const {output} = await multimodalMemoryInputPrompt(input);
-
-      return {
-        ...output!,
-        success: true,
-      };
-    } catch (e) {
-      console.error('Error processing file:', e);
-      return {
-        content: '',
-        tags: [],
-        success: false,
-      };
-    }
+    const {output} = await multimodalMemoryInputPrompt(input);
+    return output!;
   }
 );
