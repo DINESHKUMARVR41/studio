@@ -14,7 +14,7 @@ import {
 import FileUpload from '@/components/input/FileUpload';
 import VoiceInput from '@/components/input/VoiceInput';
 import TextInput from '@/components/input/TextInput';
-import ContextualRecall from '@/components/reasoning/ContextualRecall';
+import Chatbot from '@/components/reasoning/Chatbot';
 import PriorityInference from '@/components/reasoning/PriorityInference';
 import type { Memory } from '@/lib/types';
 import NotificationSettings from './settings/NotificationSettings';
@@ -57,18 +57,18 @@ export function MobileNavbar({ addMemory }: MobileNavbarProps) {
         <SheetTrigger asChild>
           <Button variant="ghost" className="flex flex-col h-auto p-2">
             <Wand2 className="h-6 w-6" />
-            <span className="text-xs">Recall</span>
+            <span className="text-xs">Chat</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="bottom" className="rounded-t-lg max-h-[80vh] overflow-y-auto">
+        <SheetContent side="bottom" className="rounded-t-lg h-[90vh] flex flex-col">
           <SheetHeader>
-            <SheetTitle>Recall Memory</SheetTitle>
+            <SheetTitle>AI Chat</SheetTitle>
              <SheetDescription>
-              Ask a question and let the AI find the answer in your memories.
+              Chat with Recall AI to get answers and help.
             </SheetDescription>
           </SheetHeader>
-          <div className="p-4">
-            <ContextualRecall />
+          <div className="flex-grow min-h-0">
+            <Chatbot />
           </div>
         </SheetContent>
       </Sheet>

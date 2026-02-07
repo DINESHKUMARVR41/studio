@@ -20,7 +20,7 @@ import Timeline from "@/components/memory/Timeline";
 import VoiceInput from "@/components/input/VoiceInput";
 import FileUpload from "@/components/input/FileUpload";
 import TextInput from "@/components/input/TextInput";
-import ContextualRecall from "@/components/reasoning/ContextualRecall";
+import Chatbot from "@/components/reasoning/Chatbot";
 import PriorityInference from "@/components/reasoning/PriorityInference";
 import CognitoLogo from "@/components/CognitoLogo";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -103,9 +103,9 @@ export default function Home() {
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="item-2">
-                <AccordionTrigger className="px-2">Recall Memory</AccordionTrigger>
-                <AccordionContent className="px-2">
-                  <ContextualRecall />
+                <AccordionTrigger className="px-2">AI Chat</AccordionTrigger>
+                <AccordionContent className="px-2 h-[60vh]">
+                  <Chatbot />
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="item-3">
