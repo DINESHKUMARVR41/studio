@@ -19,8 +19,8 @@ const ProcessAndStructureTextInputSchema = z.object({
 const ProcessAndStructureTextOutputSchema = z.object({
   content: z.string().optional().describe('The core subject of the text, with date/time and reminder phrases removed. If the input is vague, return the original text.'),
   date: z.string().datetime().optional().describe('The extracted date and time in ISO 8601 format. Omitted if not found.'),
-  tags: z.array(z.string()).describe('A list of 2-3 relevant tags. Return an empty array if none are found.'),
-  isReminder: z.boolean().describe('Whether the text implies a future task or reminder. Defaults to false.'),
+  tags: z.array(z.string()).optional().describe('A list of 2-3 relevant tags. Return an empty array if none are found.'),
+  isReminder: z.boolean().optional().describe('Whether the text implies a future task or reminder. Defaults to false.'),
 });
 export type ProcessAndStructureTextOutput = z.infer<typeof ProcessAndStructureTextOutputSchema>;
 
@@ -79,27 +79,38 @@ const processAndStructureTextFlow = ai.defineFlow(
     outputSchema: ProcessAndStructureTextOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    try {
+      const {output} = await prompt(input);
 
-    // If the model fails or returns empty output, create a basic memory.
-    if (!output) {
+      // If the model fails validation or returns empty output, create a basic memory.
+      if (!output) {
+          return {
+              content: input.text,
+              tags: [],
+              isReminder: false
+          };
+      }
+      
+      // Fallback logic: If content is missing, empty, or null from the AI response,
+      // we will use the user's original text to ensure a memory is always created.
+      const content = output.content?.trim() ? output.content.trim() : input.text;
+
+      // Ensure tags and isReminder are not undefined.
+      return {
+          content: content,
+          date: output.date,
+          tags: output.tags || [],
+          isReminder: output.isReminder || false,
+      };
+    } catch (error) {
+        // This catch block makes the flow resilient to any errors during the AI call,
+        // such as network issues, API key problems, or rate limits.
+        console.error("Error in processAndStructureTextFlow, falling back to basic memory:", error);
         return {
             content: input.text,
             tags: [],
             isReminder: false
         };
     }
-    
-    // Fallback logic: If content is missing, empty, or null from the AI response,
-    // we will use the user's original text to ensure a memory is always created.
-    const content = output.content?.trim() ? output.content.trim() : input.text;
-
-    // Ensure tags and isReminder are not undefined.
-    return {
-        content: content,
-        date: output.date,
-        tags: output.tags || [],
-        isReminder: output.isReminder || false,
-    };
   }
 );
