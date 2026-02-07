@@ -39,7 +39,7 @@ const Header = () => {
     signOut(auth);
   };
 
-  const userInitials = user?.email?.substring(0, 2).toUpperCase() || 'U';
+  const userInitials = user?.isAnonymous ? 'G' : user?.email?.substring(0, 2).toUpperCase() || 'U';
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm md:px-6">
@@ -71,7 +71,7 @@ const Header = () => {
                     {user.isAnonymous ? "Anonymous User" : user.email}
                   </p>
                   <p className="text-xs leading-none text-muted-foreground">
-                    {user.displayName || ''}
+                    {user.displayName || (user.isAnonymous ? 'Guest' : '')}
                   </p>
                 </div>
               </DropdownMenuLabel>
