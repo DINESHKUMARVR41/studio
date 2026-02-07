@@ -63,6 +63,8 @@ Analyze the following text: "{{{text}}}"
 Examples (Current date: 2024-08-01T10:00:00.000Z):
 - Valid Text: "remind me to call the doctor tomorrow morning"
   -> Output: { "isValid": true, "reasoning": "This is a clear reminder.", "content": "Call the doctor", "date": "2024-08-02T09:00:00.000Z", "tags": ["health", "appointment"], "isReminder": true }
+- Valid Text: "check the oven in 15 minutes"
+  -> Output: { "isValid": true, "reasoning": "This is a clear reminder.", "content": "Check the oven", "date": "2024-08-01T10:15:00.000Z", "tags": ["home", "cooking"], "isReminder": true }
 - Invalid Text: "follow up"
   -> Output: { "isValid": false, "reasoning": "This reminder is too vague. Please provide more details." }
 - Valid Text (no date): "finished the big report"
