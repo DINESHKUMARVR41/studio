@@ -44,32 +44,32 @@ const prompt = ai.definePrompt({
   name: 'processAndStructureTextPrompt',
   input: {schema: ProcessAndStructureTextInputSchema},
   output: {schema: ProcessAndStructureTextOutputSchema},
-  prompt: `You are an intelligent assistant helping a user process text into a structured memory. Your task is to parse and categorize the user's input. Assume most inputs are valid unless they are completely nonsensical.
+  prompt: `You are an intelligent assistant that processes text into a structured memory.
+The current date is {{{currentDate}}}. Use this as a reference for dates like "tomorrow".
 
-The current date and time is: {{{currentDate}}}
+Analyze the text: "{{{text}}}"
 
-Analyze the following text: "{{{text}}}"
+1.  **Is it a valid memory?**
+    - If the text is valid (e.g., "call mom", "buy milk"), set \`isValid\` to \`true\`.
+    - If the text is too vague or nonsensical (e.g., "thing", "asdf"), set \`isValid\` to \`false\`.
+    - Provide a brief \`reasoning\` for your decision.
 
-1.  **Validate**: First, determine if the text is a valid, actionable item. Extremely vague or nonsensical inputs like "remember that thing" or "asdfghjkl" are invalid.
-    - If it is invalid, set 'isValid' to false and provide a 'reasoning' explaining why (e.g., "This reminder is too vague."). Do not return other fields.
-    - If it is valid, set 'isValid' to true and provide a 'reasoning' (e.g., "This is a clear reminder.").
+2.  **If valid, extract details:**
+    -   \`content\`: The core action or event (e.g., "Call mom", "Buy milk").
+    -   \`date\`: The date and time in ISO 8601 format. If not specified, omit this field.
+    -   \`tags\`: An array of 2-3 relevant tags.
+    -   \`isReminder\`: Set to \`true\` if a future date is present, otherwise \`false\`.
 
-2.  **Parse & Extract**: If the text is valid, proceed with extraction:
-    -   **Content**: Extract the core subject. Remove all date/time phrases and any leading phrases like "remind me to". If the original text was slightly vague (e.g., "buy groceries"), use the more direct action as content (e.g., "Buy groceries"). Put this cleaned/corrected text in the 'content' field.
-    -   **Date**: Identify any specific date and time mentioned. Convert it to a full ISO 8601 format. Put this in the 'date' field. If no date/time is found, omit the field.
-    -   **Tags**: Based on the core content, suggest 2-3 relevant tags and put them in the 'tags' array.
-    -   **isReminder**: Set 'isReminder' to true if a date was found, otherwise false.
+**IMPORTANT**: Always return all fields in the schema. For invalid inputs, return the other fields with default or empty values, for example, content as an empty string, tags as an empty array, and isReminder as false.
 
 Examples (Current date: 2024-08-01T10:00:00.000Z):
-- Valid Text: "remind me to call the doctor tomorrow morning"
+- Input: "remind me to call the doctor tomorrow morning"
   -> Output: { "isValid": true, "reasoning": "This is a clear reminder.", "content": "Call the doctor", "date": "2024-08-02T09:00:00.000Z", "tags": ["health", "appointment"], "isReminder": true }
-- Valid Text: "check the oven in 15 minutes"
+- Input: "check the oven in 15 minutes"
   -> Output: { "isValid": true, "reasoning": "This is a clear reminder.", "content": "Check the oven", "date": "2024-08-01T10:15:00.000Z", "tags": ["home", "cooking"], "isReminder": true }
-- Valid Text: "Pick up milk after work"
-  -> Output: { "isValid": true, "reasoning": "This is a clear reminder.", "content": "Pick up milk", "date": "2024-08-01T17:00:00.000Z", "tags": ["shopping", "groceries"], "isReminder": true } (Assume 'after work' means around 5 PM)
-- Invalid Text: "follow up"
-  -> Output: { "isValid": false, "reasoning": "This reminder is too vague. Please provide more details." }
-- Valid Text (no date): "finished the big report"
+- Input: "follow up"
+  -> Output: { "isValid": false, "reasoning": "This reminder is too vague. Please provide more details.", "content": "", "tags": [], "isReminder": false }
+- Input: "finished the big report"
   -> Output: { "isValid": true, "reasoning": "This is a clear memory.", "content": "Finished the big report", "tags": ["work", "report"], "isReminder": false }
 `,
 });
