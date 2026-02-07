@@ -81,13 +81,25 @@ const processAndStructureTextFlow = ai.defineFlow(
     outputSchema: ProcessAndStructureTextOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    let output: ProcessAndStructureTextOutput | null = null;
+    try {
+        const result = await prompt(input);
+        output = result.output;
+    } catch (e) {
+        console.error("Error calling prompt in processAndStructureTextFlow", e);
+        // Fall through to the !output check below, which will handle this case.
+    }
+    
     if (!output) {
         return {
             isValid: false,
-            reasoning: "Could not process this memory. The AI model failed to respond."
+            reasoning: "Could not process this memory. The AI model failed to respond or the response was invalid.",
+            content: "",
+            tags: [],
+            isReminder: false
         };
     }
+
     // Ensure that if it's valid, we at least have content.
     if (output.isValid && !output.content) {
         output.content = input.text;
