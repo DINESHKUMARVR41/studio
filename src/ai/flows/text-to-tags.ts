@@ -45,6 +45,9 @@ const textToTagsFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await textToTagsPrompt(input);
-    return output!;
+    if (!output) {
+      return { tags: [] };
+    }
+    return output;
   }
 );

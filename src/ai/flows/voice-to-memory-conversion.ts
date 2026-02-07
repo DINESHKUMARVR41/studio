@@ -52,6 +52,9 @@ const voiceToMemoryFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await voiceToMemoryPrompt(input);
-    return output!;
+    if (!output) {
+        throw new Error('AI model failed to transcribe the audio.');
+    }
+    return output;
   }
 );

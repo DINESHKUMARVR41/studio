@@ -53,6 +53,12 @@ const validateReminderFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    return output!;
+    if (!output) {
+        return {
+            isValid: false,
+            reasoning: "Could not determine if this is a valid reminder."
+        };
+    }
+    return output;
   }
 );

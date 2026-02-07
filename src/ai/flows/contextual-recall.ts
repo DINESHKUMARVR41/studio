@@ -47,6 +47,13 @@ const contextualRecallFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await contextualRecallPrompt(input);
-    return output!;
+    if (!output) {
+      return {
+        answer: 'I was unable to process your request. Please try again.',
+        confidence: 0,
+        reasoning: 'The AI model did not return a valid response.'
+      };
+    }
+    return output;
   }
 );
