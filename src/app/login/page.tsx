@@ -127,7 +127,7 @@ export default function LoginPage() {
           <div className="flex justify-center items-center gap-2 mb-2">
             <CognitoLogo className="w-10 h-10" />
           </div>
-          <CardTitle className="text-2xl font-headline">Welcome to Cognito AI</CardTitle>
+          <CardTitle className="text-2xl font-headline">Welcome to Recall AI</CardTitle>
           <CardDescription>Sign in to access your memories</CardDescription>
         </CardHeader>
         <Form {...form}>

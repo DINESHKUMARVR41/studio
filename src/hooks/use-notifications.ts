@@ -65,7 +65,7 @@ export const useNotifications = (memories: Memory[] | undefined) => {
         const delay = memoryDate.getTime() - now.getTime();
 
         const timeoutId = setTimeout(() => {
-          new Notification("Cognito AI Reminder", {
+          new Notification("Recall AI Reminder", {
             body: memory.content,
             tag: memory.id, // Use tag to prevent duplicate notifications if one is already visible.
           });

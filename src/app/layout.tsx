@@ -4,8 +4,8 @@ import { Toaster } from "@/components/ui/toaster"
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  title: 'Cognito AI',
-  description: 'A Multimodal Voice-Based Cognitive Recall System',
+  title: 'Recall AI',
+  description: 'Your personal memory assistant.',
 };
 
 export default function RootLayout({

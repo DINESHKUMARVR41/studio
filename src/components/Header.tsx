@@ -23,7 +23,7 @@ const Header = () => {
 
   useEffect(() => {
     // Set the initial time
-    const update = () => setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    const update = () => setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
     update();
 
     // Update the time every second
@@ -46,7 +46,7 @@ const Header = () => {
        <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 md:hidden">
             <CognitoLogo className="w-8 h-8" />
-            <h1 className="text-xl font-headline font-semibold">Cognito AI</h1>
+            <h1 className="text-xl font-headline font-semibold">Recall AI</h1>
           </div>
           <div className="hidden md:flex items-baseline gap-4">
             <h1 className="text-2xl font-headline font-semibold tracking-tight">Memory Timeline</h1>

@@ -34,7 +34,7 @@ const NotificationSettings = () => {
           description: "You're all set to receive reminders!",
         });
         // You could trigger a test notification here if desired
-        new Notification("Cognito AI", { body: "Notifications are now active." });
+        new Notification("Recall AI", { body: "Notifications are now active." });
       } else {
         toast({
           variant: 'destructive',

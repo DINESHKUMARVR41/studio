@@ -89,7 +89,7 @@ export default function Home() {
           <SidebarHeader>
             <div className="flex items-center gap-2">
               <CognitoLogo className="w-8 h-8" />
-              <h1 className="text-xl font-headline font-semibold">Cognito AI</h1>
+              <h1 className="text-xl font-headline font-semibold">Recall AI</h1>
             </div>
           </SidebarHeader>
           <SidebarContent>
