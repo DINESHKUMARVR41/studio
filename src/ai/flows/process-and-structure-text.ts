@@ -17,7 +17,7 @@ const ProcessAndStructureTextInputSchema = z.object({
 });
 
 const ProcessAndStructureTextOutputSchema = z.object({
-  content: z.string().describe('The core subject of the text, with date/time and reminder phrases removed. If the input is vague, return the original text.'),
+  content: z.string().optional().describe('The core subject of the text, with date/time and reminder phrases removed. If the input is vague, return the original text.'),
   date: z.string().datetime().optional().describe('The extracted date and time in ISO 8601 format. Omitted if not found.'),
   tags: z.array(z.string()).describe('A list of 2-3 relevant tags. Return an empty array if none are found.'),
   isReminder: z.boolean().describe('Whether the text implies a future task or reminder. Defaults to false.'),
@@ -90,14 +90,13 @@ const processAndStructureTextFlow = ai.defineFlow(
         };
     }
     
-    // Ensure that we at least have content.
-    if (!output.content) {
-        output.content = input.text;
-    }
+    // Fallback logic: If content is missing, empty, or null from the AI response,
+    // we will use the user's original text to ensure a memory is always created.
+    const content = output.content?.trim() ? output.content.trim() : input.text;
 
     // Ensure tags and isReminder are not undefined.
     return {
-        content: output.content,
+        content: content,
         date: output.date,
         tags: output.tags || [],
         isReminder: output.isReminder || false,
