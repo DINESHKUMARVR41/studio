@@ -30,6 +30,7 @@ import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from "@/components/ui/skeleton";
 import { MobileNavbar } from "@/components/MobileNavbar";
 import NotificationSettings from "@/components/settings/NotificationSettings";
+import { WithId } from "@/firebase/firestore/use-collection";
 
 // The data type stored in firestore, without the doc ID.
 type MemoryData = Omit<Memory, 'id'>;
@@ -82,6 +83,8 @@ export default function Home() {
       </div>
     );
   }
+  
+  const timelineMemories = (memories as WithId<MemoryData>[]) || [];
 
   return (
       <div className="min-h-screen bg-background">
@@ -105,7 +108,7 @@ export default function Home() {
               <AccordionItem value="item-2">
                 <AccordionTrigger className="px-2">AI Chat</AccordionTrigger>
                 <AccordionContent className="px-2 h-[60vh]">
-                  <Chatbot />
+                  <Chatbot memories={timelineMemories} />
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="item-3">
@@ -134,12 +137,12 @@ export default function Home() {
                 <Skeleton className="h-24 w-full rounded-lg" />
               </div>
             ) : (
-              <Timeline memories={memories || []} updateMemory={updateMemory} deleteMemory={deleteMemory} />
+              <Timeline memories={timelineMemories} updateMemory={updateMemory} deleteMemory={deleteMemory} />
             )}
           </main>
         </div>
         
-        <MobileNavbar addMemory={addMemory} />
+        <MobileNavbar addMemory={addMemory} memories={timelineMemories} />
       </div>
   );
 }

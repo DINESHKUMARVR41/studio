@@ -7,10 +7,11 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { chat, Message } from "@/ai/flows/chat-flow";
 import { cn } from "@/lib/utils";
 import CognitoLogo from "../CognitoLogo";
+import type { Memory } from "@/lib/types";
 
-const Chatbot = () => {
+const Chatbot = ({ memories }: { memories: Memory[] }) => {
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'model', content: "Hello! I'm Recall AI. How can I help you today?" }
+    { role: 'model', content: "Hello! I'm Recall AI. I can now access your timeline. Ask me anything about your memories." }
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -31,8 +32,20 @@ const Chatbot = () => {
     setIsLoading(true);
 
     try {
-      const history = [...messages];
-      const result = await chat({ history, message: input });
+      const history = messages.filter(m => m.role !== 'model' || !m.content.startsWith("Hello! I'm Recall AI"));
+      
+      const relevantMemories = memories.map(({ content, type, date, completed }) => ({
+        content,
+        type,
+        date,
+        completed: completed === undefined ? "N/A" : completed,
+      }));
+      
+      const result = await chat({
+        history,
+        message: input,
+        memories: JSON.stringify(relevantMemories),
+      });
       
       const aiMessage: Message = { role: 'model', content: result.response };
       setMessages(prev => [...prev, aiMessage]);
@@ -103,7 +116,7 @@ const Chatbot = () => {
       </div>
       <div className="flex items-start gap-2 p-2 border-t">
         <Textarea
-          placeholder="Ask anything..."
+          placeholder="Ask about your memories..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}

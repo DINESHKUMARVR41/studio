@@ -21,6 +21,7 @@ export type Message = z.infer<typeof MessageSchema>;
 const ChatInputSchema = z.object({
   history: z.array(MessageSchema).describe('The chat history between the user and the AI.'),
   message: z.string().describe("The user's latest message."),
+  memories: z.string().optional().describe("A JSON string of the user's memories from their timeline."),
 });
 export type ChatInput = z.infer<typeof ChatInputSchema>;
 
@@ -39,10 +40,13 @@ const chatFlow = ai.defineFlow(
     inputSchema: ChatInputSchema,
     outputSchema: ChatOutputSchema,
   },
-  async ({history, message}) => {
+  async ({history, message, memories}) => {
     const systemPrompt = `You are Recall AI, a friendly and helpful personal memory assistant. Your goal is to chat with the user and help them with their questions. Be conversational and engaging.
 
-You are not yet connected to the user's memory data, so if they ask about their personal memories, politely explain that you can't access that information yet but you are ready to chat about anything else.`;
+You have access to the user's personal memories to answer their questions. If the user asks about their personal memories, use the following JSON data. Be sure to mention that you are looking at their memories when you do so. If the user asks a question you can't answer from their memories, just say that you don't have access to that information.
+
+Here is the user's memory timeline:
+${memories ? memories : "No memories available."}`;
 
     const genkitHistory: Part[] = history.map(msg => ({
       role: msg.role,

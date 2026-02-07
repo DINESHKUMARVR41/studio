@@ -21,9 +21,10 @@ import NotificationSettings from './settings/NotificationSettings';
 
 type MobileNavbarProps = {
   addMemory: (memory: Omit<Memory, 'id' | 'userId'>) => void;
+  memories: Memory[];
 };
 
-export function MobileNavbar({ addMemory }: MobileNavbarProps) {
+export function MobileNavbar({ addMemory, memories }: MobileNavbarProps) {
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 border-t bg-background/95 backdrop-blur-sm h-16 flex items-center justify-around z-30">
       <Button variant="ghost" className="flex flex-col h-auto p-2 text-primary">
@@ -68,7 +69,7 @@ export function MobileNavbar({ addMemory }: MobileNavbarProps) {
             </SheetDescription>
           </SheetHeader>
           <div className="flex-grow min-h-0">
-            <Chatbot />
+            <Chatbot memories={memories} />
           </div>
         </SheetContent>
       </Sheet>
