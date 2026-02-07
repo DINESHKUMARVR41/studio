@@ -67,6 +67,10 @@ const multimodalMemoryInputFlow = ai.defineFlow(
   },
   async (input) => {
     const {output} = await multimodalMemoryInputPrompt(input);
-    return output!;
+    if (output?.memories) {
+      return output;
+    }
+    // Return a valid empty response if the output is not as expected.
+    return { memories: [] };
   }
 );
