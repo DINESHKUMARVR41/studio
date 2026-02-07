@@ -93,7 +93,7 @@ export default function Home() {
             </div>
           </SidebarHeader>
           <SidebarContent>
-            <Accordion type="single" collapsible defaultValue="item-1" className="w-full">
+            <Accordion type="single" collapsible defaultValue="item-2" className="w-full">
               <AccordionItem value="item-1">
                 <AccordionTrigger className="px-2">Add Memory</AccordionTrigger>
                 <AccordionContent className="space-y-4 px-2">
