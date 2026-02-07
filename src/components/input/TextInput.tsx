@@ -22,18 +22,20 @@ const TextInput = ({ addMemory }: TextInputProps) => {
 
     setIsProcessing(true);
     try {
+      // The new flow always returns a valid, structured object.
       const result = await processAndStructureText({ text });
-      
-      if (!result.isValid || !result.content) {
-        toast({
+
+      // No more isValid check. We just need content.
+      if (!result.content) {
+         toast({
           variant: "destructive",
-          title: "Invalid Memory",
-          description: result.reasoning || "Please provide more specific details.",
+          title: "Error",
+          description: "Could not process your memory. The AI failed to return any content.",
         });
         setIsProcessing(false);
         return;
       }
-
+      
       const { content, date, tags, isReminder } = result;
 
       const newMemory: Omit<Memory, "id" | "userId"> = {

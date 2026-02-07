@@ -96,11 +96,11 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
     try {
       const result = await processAndStructureText({ text: transcript });
       
-      if (!result.isValid || !result.content) {
-        toast({
+      if (!result.content) {
+         toast({
           variant: "destructive",
-          title: "Invalid Memory",
-          description: result.reasoning || "Please provide more specific details.",
+          title: "Error",
+          description: "Could not process your voice note. The AI failed to return any content.",
         });
         setIsProcessing(false);
         setFinalTranscript("");
