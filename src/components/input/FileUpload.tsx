@@ -2,11 +2,11 @@
 
 import React, { useState, useRef } from "react";
 import { UploadCloud, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
 import { multimodalMemoryInput } from "@/ai/flows/multimodal-memory-input";
 import { textToTags } from "@/ai/flows/text-to-tags";
+import { cn } from "@/lib/utils";
 
 type FileUploadProps = {
   addMemory: (memory: Omit<Memory, "id" | "userId">) => void;
@@ -25,15 +25,11 @@ const fileToDataUri = (file: File): Promise<string> => {
 
 const FileUpload = ({ addMemory }: FileUploadProps) => {
   const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const handleUploadClick = () => {
-    inputRef.current?.click();
-  };
-
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const processFile = async (file: File | null) => {
     if (!file) return;
 
     setIsUploading(true);
@@ -49,13 +45,12 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
       if (result && result.memories.length > 0) {
         let memoriesAddedCount = 0;
         
-        // Process each extracted memory
         await Promise.all(result.memories.map(async (item) => {
             try {
                 const tagsResult = await textToTags({ text: item.content });
 
                 const newMemory: Omit<Memory, "id" | "userId"> = {
-                    type: "task", // Assume all items from a timetable are tasks
+                    type: "task",
                     content: item.content,
                     date: item.date,
                     confidence: "extracted",
@@ -66,7 +61,6 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
                 memoriesAddedCount++;
             } catch (innerError) {
                 console.error("Error processing a single memory item from document:", innerError);
-                // Continue with the next item
             }
         }));
 
@@ -99,15 +93,64 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
       });
     } finally {
       setIsUploading(false);
-      // Reset file input
       if (inputRef.current) {
         inputRef.current.value = "";
       }
     }
   };
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    processFile(event.target.files?.[0] || null);
+  };
+  
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!isUploading) setIsDragging(true);
+  };
+
+  const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragging(false);
+
+    if (isUploading) return;
+
+    const droppedFiles = event.dataTransfer.files;
+    if (droppedFiles && droppedFiles.length > 0) {
+      const file = droppedFiles[0];
+      const acceptedTypes = ["image/jpeg", "image/png", "image/gif", "application/pdf"];
+      if (acceptedTypes.includes(file.type)) {
+        processFile(file);
+      } else {
+        toast({
+            variant: 'destructive',
+            title: 'Invalid File Type',
+            description: 'Please drop an image or a PDF file.',
+        });
+      }
+      event.dataTransfer.clearData();
+    }
+  };
+
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-4">
+    <div
+      className={cn(
+        "relative flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 transition-colors duration-300",
+        isDragging ? "border-primary bg-primary/10" : "border-input",
+        isUploading && "cursor-not-allowed opacity-50"
+      )}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      onClick={() => !isUploading && inputRef.current?.click()}
+    >
       <input
         type="file"
         ref={inputRef}
@@ -116,27 +159,27 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
         accept="image/*,application/pdf"
         disabled={isUploading}
       />
-      <p className="text-sm text-muted-foreground text-center">
-        Upload a timetable, schedule, or list to add events.
-      </p>
-      <Button
-        variant="outline"
-        onClick={handleUploadClick}
-        disabled={isUploading}
-        className="w-full"
-      >
-        {isUploading ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Processing...
-          </>
-        ) : (
-          <>
-            <UploadCloud className="mr-2 h-4 w-4" />
-            Upload File
-          </>
-        )}
-      </Button>
+      
+      {isUploading ? (
+         <div className="flex flex-col items-center gap-2 text-center">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <p className="text-sm font-medium">Processing...</p>
+            <p className="text-xs text-muted-foreground">The AI is analyzing your file.</p>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-2 text-center cursor-pointer">
+            <div className={cn(
+                "flex h-12 w-12 items-center justify-center rounded-full bg-muted transition-colors",
+                isDragging && "bg-primary/20"
+            )}>
+                <UploadCloud className={cn("h-6 w-6 text-muted-foreground", isDragging && "text-primary")} />
+            </div>
+            <p className="text-sm text-muted-foreground">
+                <span className="font-semibold text-primary">Click to upload</span> or drag and drop
+            </p>
+            <p className="text-xs text-muted-foreground">PDF, JPG, or PNG</p>
+        </div>
+      )}
     </div>
   );
 };
