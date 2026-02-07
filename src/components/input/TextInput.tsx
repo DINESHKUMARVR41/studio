@@ -5,10 +5,8 @@ import { FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
-import { textToTags } from "@/ai/flows/text-to-tags";
-import { textToDate } from "@/ai/flows/text-to-date";
 import { Textarea } from "@/components/ui/textarea";
-import { validateReminder } from "@/ai/flows/validate-reminder";
+import { processAndStructureText } from "@/ai/flows/process-and-structure-text";
 
 type TextInputProps = {
   addMemory: (memory: Omit<Memory, "id" | "userId">) => void;
@@ -24,32 +22,26 @@ const TextInput = ({ addMemory }: TextInputProps) => {
 
     setIsProcessing(true);
     try {
-      const validationResult = await validateReminder({ text });
-      if (!validationResult.isValid) {
+      const result = await processAndStructureText({ text });
+      
+      if (!result.isValid || !result.content) {
         toast({
           variant: "destructive",
-          title: "Invalid Reminder",
-          description: validationResult.reasoning,
+          title: "Invalid Memory",
+          description: result.reasoning || "Please provide more specific details.",
         });
         setIsProcessing(false);
         return;
       }
 
-      const memoryText = validationResult.correctedText || text;
-
-      const dateResult = await textToDate({ text: memoryText });
-      const memoryContent = dateResult.content || memoryText;
-      const memoryDate = dateResult.date || new Date().toISOString();
-      const isReminder = !!dateResult.date;
-
-      const tagsResult = await textToTags({ text: memoryContent });
+      const { content, date, tags, isReminder } = result;
 
       const newMemory: Omit<Memory, "id" | "userId"> = {
         type: isReminder ? "task" : "event",
-        content: memoryContent,
-        date: memoryDate,
+        content: content,
+        date: date || new Date().toISOString(),
         confidence: "explicit",
-        tags: tagsResult.tags || [],
+        tags: tags || [],
         completed: isReminder ? false : undefined,
       };
       addMemory(newMemory);

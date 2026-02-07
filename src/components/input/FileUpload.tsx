@@ -5,7 +5,6 @@ import { UploadCloud, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
 import { multimodalMemoryInput } from "@/ai/flows/multimodal-memory-input";
-import { textToTags } from "@/ai/flows/text-to-tags";
 import { cn } from "@/lib/utils";
 
 type FileUploadProps = {
@@ -43,40 +42,22 @@ const FileUpload = ({ addMemory }: FileUploadProps) => {
       const result = await multimodalMemoryInput({ fileDataUri });
       
       if (result && result.memories.length > 0) {
-        let memoriesAddedCount = 0;
-        
-        await Promise.all(result.memories.map(async (item) => {
-            try {
-                const tagsResult = await textToTags({ text: item.content });
+        result.memories.forEach((item) => {
+            const newMemory: Omit<Memory, "id" | "userId"> = {
+                type: "task",
+                content: item.content,
+                date: item.date,
+                confidence: "extracted",
+                tags: item.tags || [],
+                completed: false,
+            };
+            addMemory(newMemory);
+        });
 
-                const newMemory: Omit<Memory, "id" | "userId"> = {
-                    type: "task",
-                    content: item.content,
-                    date: item.date,
-                    confidence: "extracted",
-                    tags: tagsResult.tags || [],
-                    completed: false,
-                };
-                addMemory(newMemory);
-                memoriesAddedCount++;
-            } catch (innerError) {
-                console.error("Error processing a single memory item from document:", innerError);
-            }
-        }));
-
-        if (memoriesAddedCount > 0) {
-            toast({
-                title: "Memories Added",
-                description: `${memoriesAddedCount} event(s) have been added to your timeline from the document.`,
-            });
-        } else {
-             toast({
-                variant: "destructive",
-                title: "Processing Issue",
-                description: "The document was read, but no events could be saved.",
-            });
-        }
-
+        toast({
+            title: "Memories Added",
+            description: `${result.memories.length} event(s) have been added to your timeline from the document.`,
+        });
       } else {
         toast({
           variant: "destructive",

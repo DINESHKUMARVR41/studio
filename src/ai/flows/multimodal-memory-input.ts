@@ -23,6 +23,7 @@ const MultimodalMemoryInputInputSchema = z.object({
 const MemoryEventSchema = z.object({
     content: z.string().describe('The core description of the event or task.'),
     date: z.string().datetime().describe('The specific date and time for the event in ISO 8601 format.'),
+    tags: z.array(z.string()).describe('A list of 2-3 relevant tags for the event.'),
 });
 
 const MultimodalMemoryInputOutputSchema = z.object({
@@ -51,12 +52,12 @@ const multimodalMemoryInputPrompt = ai.definePrompt({
   name: 'multimodalMemoryInputPrompt',
   input: {schema: MultimodalMemoryInputInputSchema},
   output: {schema: MultimodalMemoryInputOutputSchema},
-  prompt: `You are an expert at parsing structured documents like timetables, schedules, and lists from images or PDFs. Analyze the provided file and extract all individual events, tasks, or appointments. For each item, determine the specific date and time. Use the current date as a reference for relative dates like "tomorrow" or "next Monday".
+  prompt: `You are an expert at parsing structured documents like timetables, schedules, and lists from images or PDFs. Analyze the provided file and extract all individual events, tasks, or appointments. For each item, determine the specific date and time, and also generate 2-3 relevant tags based on its content. Use the current date as a reference for relative dates like "tomorrow" or "next Monday".
 
 Current Date: {{{currentDate}}}
 File: {{media url=fileDataUri}}
 
-Return a list of all extracted memory items, each with its content and a full ISO 8601 date string. If no events are found, return an empty array.`,
+Return a list of all extracted memory items, each with its content, a full ISO 8601 date string, and an array of tags. If no events are found, return an empty array.`,
 });
 
 const multimodalMemoryInputFlow = ai.defineFlow(

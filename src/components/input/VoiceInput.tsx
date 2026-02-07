@@ -5,8 +5,6 @@ import { Mic, Loader2, Square, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Memory } from "@/lib/types";
-import { textToTags } from "@/ai/flows/text-to-tags";
-import { textToDate } from "@/ai/flows/text-to-date";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
@@ -15,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { validateReminder } from "@/ai/flows/validate-reminder";
+import { processAndStructureText } from "@/ai/flows/process-and-structure-text";
 
 
 // Define SpeechRecognition for window object
@@ -96,40 +94,32 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
     };
 
     try {
-      const validationResult = await validateReminder({ text: transcript });
-      if (!validationResult.isValid) {
+      const result = await processAndStructureText({ text: transcript });
+      
+      if (!result.isValid || !result.content) {
         toast({
           variant: "destructive",
-          title: "Invalid Reminder",
-          description: validationResult.reasoning,
+          title: "Invalid Memory",
+          description: result.reasoning || "Please provide more specific details.",
         });
         setIsProcessing(false);
         setFinalTranscript("");
         setInterimTranscript("");
         return;
       }
-      const memoryText = validationResult.correctedText || transcript;
-      // 1. Extract date and clean content
-      const dateResult = await textToDate({ text: memoryText });
-      const memoryContent = dateResult.content || memoryText; // Fallback to full transcript
-      const memoryDate = dateResult.date || new Date().toISOString();
-      const isReminder = !!dateResult.date;
+      
+      const { content, date, tags, isReminder } = result;
 
-      // 2. Get tags for the cleaned content
-      const tagsResult = await textToTags({ text: memoryContent });
-
-      // 3. Create and add memory
       const newMemory: Omit<Memory, "id" | "userId"> = {
-        type: isReminder ? "task" : "voice", // If a date is found, treat it as a task/event
-        content: memoryContent,
-        date: memoryDate,
+        type: isReminder ? "task" : "voice",
+        content: content,
+        date: date || new Date().toISOString(),
         confidence: "explicit",
-        tags: tagsResult.tags || [],
+        tags: tags || [],
         completed: isReminder ? false : undefined,
       };
       addMemory(newMemory);
 
-      // 4. Show toast
       toast({
         title: "Memory Captured",
         description: isReminder
@@ -151,7 +141,7 @@ const VoiceInput = ({ addMemory }: VoiceInputProps) => {
       toast({
         variant: "destructive",
         title: "Error Processing Voice Note",
-        description: "Could not fully process the note, but it has been saved without extras.",
+        description: "Could not fully process the note, but it has been saved as a simple voice memo.",
       });
     } finally {
         setIsProcessing(false);
