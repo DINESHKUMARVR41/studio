@@ -39,7 +39,7 @@ export const useNotifications = (memories: Memory[] | undefined) => {
         toast({
           variant: "destructive",
           title: "Reminders Blocked",
-          description: "Enable notifications in browser settings to get alerts.",
+          description: "Go to Settings > Notification Status for help.",
         });
       }
       return;
